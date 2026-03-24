@@ -81,7 +81,7 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
               </p>
 
               <h1
-                className="rise-in leading-[0.9] tracking-tight"
+                className="rise-in whitespace-nowrap leading-[0.9] tracking-tight"
                 style={{
                   fontFamily: 'Syne, sans-serif',
                   fontWeight: 800,
