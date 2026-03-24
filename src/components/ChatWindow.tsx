@@ -14,7 +14,7 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
   const [input, setInput] = useState('')
   const [inputFocused, setInputFocused] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const isWelcome = history.length === 0 && !isLoading
 
   useEffect(() => {
@@ -26,14 +26,23 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
     inputRef.current?.focus()
   }, [])
 
+  // Auto-resize textarea as user types
+  useEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`
+  }, [input])
+
   function handleSend() {
     const msg = input.trim()
     if (!msg || isLoading || isComplete) return
     setInput('')
+    if (inputRef.current) inputRef.current.style.height = 'auto'
     onSend(msg)
   }
 
-  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+  function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
       handleSend()
@@ -149,10 +158,10 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
                 style={{
                   animationDelay: '300ms',
                   display: 'flex',
-                  alignItems: 'center',
+                  alignItems: 'flex-end',
                   gap: '8px',
-                  padding: '6px 6px 6px 18px',
-                  borderRadius: '999px',
+                  padding: '8px 8px 8px 18px',
+                  borderRadius: '20px',
                   border: `1px solid ${inputFocused ? 'rgba(45,255,180,0.45)' : 'var(--line)'}`,
                   background: 'var(--surface)',
                   backdropFilter: 'blur(8px)',
@@ -160,23 +169,23 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
                   transition: 'border-color 150ms ease, box-shadow 150ms ease',
                 }}
               >
-                <input
+                <textarea
                   ref={inputRef}
-                  type="text"
+                  rows={1}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleKeyDown}
                   onFocus={() => setInputFocused(true)}
                   onBlur={() => setInputFocused(false)}
                   placeholder="Type your answer…"
-                  className="flex-1 bg-transparent py-1.5 text-sm outline-none"
-                  style={{ color: 'var(--sea-ink)' }}
+                  className="flex-1 resize-none bg-transparent py-1.5 text-sm outline-none"
+                  style={{ color: 'var(--sea-ink)', maxHeight: '140px', overflowY: 'auto', lineHeight: '1.5' }}
                 />
                 <button
                   onClick={handleSend}
                   disabled={!input.trim()}
                   aria-label="Send message"
-                  className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-25"
+                  className="mb-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-25"
                   style={{ background: 'var(--palm)', color: 'var(--palm-text)' }}
                 >
                   <Send size={13} />
@@ -237,10 +246,10 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
               className="mx-auto max-w-lg"
               style={{
                 display: 'flex',
-                alignItems: 'center',
+                alignItems: 'flex-end',
                 gap: '8px',
-                padding: '6px 6px 6px 18px',
-                borderRadius: '999px',
+                padding: '8px 8px 8px 18px',
+                borderRadius: '20px',
                 border: `1px solid ${inputFocused ? 'rgba(45,255,180,0.45)' : 'var(--line)'}`,
                 background: 'var(--surface)',
                 backdropFilter: 'blur(8px)',
@@ -248,9 +257,9 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
                 transition: 'border-color 150ms ease, box-shadow 150ms ease',
               }}
             >
-              <input
+              <textarea
                 ref={inputRef}
-                type="text"
+                rows={1}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
@@ -258,14 +267,14 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
                 onBlur={() => setInputFocused(false)}
                 disabled={isLoading || isComplete}
                 placeholder={isComplete ? 'Submission complete' : 'Type your answer…'}
-                className="flex-1 bg-transparent py-1.5 text-sm outline-none disabled:opacity-40"
-                style={{ color: 'var(--sea-ink)' }}
+                className="flex-1 resize-none bg-transparent py-1.5 text-sm outline-none disabled:opacity-40"
+                style={{ color: 'var(--sea-ink)', maxHeight: '140px', overflowY: 'auto', lineHeight: '1.5' }}
               />
               <button
                 onClick={handleSend}
                 disabled={!input.trim() || isLoading || isComplete}
                 aria-label="Send message"
-                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-25"
+                className="mb-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-25"
                 style={{ background: 'var(--palm)', color: 'var(--palm-text)' }}
               >
                 <Send size={13} />
