@@ -1,0 +1,38 @@
+import { Account, Client, Databases, ID, Query } from 'node-appwrite'
+
+// Re-export node-appwrite helpers so callers don't need to import them directly
+export { ID, Query }
+
+// ─── Client factories ────────────────────────────────────────────────────────
+
+/** Admin client — uses server API key, full privileges. Use for DB reads/writes. */
+export function createAdminClient() {
+  const client = new Client()
+    .setEndpoint(process.env.APPWRITE_ENDPOINT!)
+    .setProject(process.env.APPWRITE_PROJECT_ID!)
+    .setKey(process.env.APPWRITE_API_KEY!)
+
+  return {
+    account: new Account(client),
+    databases: new Databases(client),
+  }
+}
+
+/** Session client — uses user session token, scoped to that user. Use for auth-aware ops. */
+export function createSessionClient(sessionSecret: string) {
+  const client = new Client()
+    .setEndpoint(process.env.APPWRITE_ENDPOINT!)
+    .setProject(process.env.APPWRITE_PROJECT_ID!)
+    .setSession(sessionSecret)
+
+  return {
+    account: new Account(client),
+    databases: new Databases(client),
+  }
+}
+
+// ─── Constants ───────────────────────────────────────────────────────────────
+
+export const DB_ID = process.env.APPWRITE_DATABASE_ID ?? ''
+export const FORMS_COLLECTION = 'forms'
+export const SUBMISSIONS_COLLECTION = 'submissions'
