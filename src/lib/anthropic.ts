@@ -42,7 +42,7 @@ export async function callClaude(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const response = await (anthropic.messages.create as any)(
     {
-      model: 'claude-sonnet-4-5',
+      model: process.env.CLAUDE_MODEL ?? 'claude-sonnet-4-5',
       max_tokens: 1024,
       system: systemPrompt,
       messages,
