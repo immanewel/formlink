@@ -133,7 +133,6 @@ function FormPage() {
       isLoading={turnMutation.isPending}
       isComplete={isComplete}
       onSend={handleSend}
-      showBackToDashboard={!!user}
     />
   )
 }

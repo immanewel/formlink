@@ -1,8 +1,8 @@
-import { createFileRoute, useRouter } from '@tanstack/react-router'
+import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
-import { Copy, ExternalLink, Power, Trash2, Tag, Inbox, Loader2 } from 'lucide-react'
+import { Copy, ExternalLink, Power, Trash2, Tag, Inbox, Loader2, ArrowLeft } from 'lucide-react'
 import { DB_ID, FORMS_COLLECTION, createAdminClient } from '#/lib/appwrite'
 import { getAuthUser } from '#/lib/auth'
 import { getFormsByUser, getSubmissionsByForm } from '#/lib/forms'
@@ -89,6 +89,16 @@ function FormDetailPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
+      {/* Back link */}
+      <Link
+        to="/dashboard"
+        className="inline-flex items-center gap-1.5 self-start no-underline transition hover:opacity-70"
+        style={{ fontFamily: 'DM Mono, monospace', fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--sea-ink-soft)' }}
+      >
+        <ArrowLeft size={12} />
+        All forms
+      </Link>
+
       {/* Form meta card */}
       <div className="island-shell rise-in rounded-2xl p-6">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
