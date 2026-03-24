@@ -71,7 +71,7 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
             }}
           />
 
-          {/* ── TOP — form identity ─────────────────────────────────────────── */}
+          {/* ── TOP — identity + greeting ───────────────────────────────────── */}
           <div className="relative z-10 px-6 pt-10 sm:pt-14">
             <div className="mx-auto max-w-lg">
 
@@ -108,19 +108,10 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
                   {form.description}
                 </p>
               )}
-            </div>
-          </div>
 
-          {/* ── SPACER — pushes chat to bottom ──────────────────────────────── */}
-          <div className="flex-1" />
-
-          {/* ── BOTTOM — chat zone ──────────────────────────────────────────── */}
-          <div className="relative z-10 px-6 pb-6 sm:pb-8">
-            <div className="mx-auto max-w-lg">
-
-              {/* Greeting card */}
+              {/* Greeting card — breathes below the description */}
               <div
-                className="rise-in mb-4 rounded-xl p-5"
+                className="rise-in mt-10 rounded-xl p-5"
                 style={{
                   borderTop: '1px solid rgba(45,255,180,0.18)',
                   borderRight: '1px solid rgba(45,255,180,0.18)',
@@ -143,7 +134,16 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
                 </p>
               </div>
 
-              {/* Input pill */}
+            </div>
+          </div>
+
+          {/* ── SPACER ──────────────────────────────────────────────────────── */}
+          <div className="flex-1" />
+
+          {/* ── BOTTOM — input only ─────────────────────────────────────────── */}
+          <div className="relative z-10 px-6 pb-6 sm:pb-8">
+            <div className="mx-auto max-w-lg">
+
               <div
                 className="rise-in"
                 style={{
