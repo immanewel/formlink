@@ -1,0 +1,124 @@
+import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
+import { createServerFn } from '@tanstack/react-start'
+import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Mail, Lock, LogIn, Loader2 } from 'lucide-react'
+import { z } from 'zod'
+import { createAdminClient } from '#/lib/appwrite'
+import { clearSessionCookie, setSessionCookie, getAuthUser } from '#/lib/auth'
+
+// ─── Server functions ─────────────────────────────────────────────────────────
+
+const checkAuthFn = createServerFn().handler(async () => {
+  return getAuthUser()
+})
+
+const loginFn = createServerFn({ method: 'POST' })
+  .inputValidator(z.object({ email: z.string().email(), password: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    const { account } = createAdminClient()
+    const session = await account.createEmailPasswordSession(data.email, data.password)
+    setSessionCookie(session.secret)
+    return { success: true as const }
+  })
+
+export const logoutFn = createServerFn({ method: 'POST' }).handler(() => {
+  clearSessionCookie()
+  return { success: true as const }
+})
+
+// ─── Route ───────────────────────────────────────────────────────────────────
+
+export const Route = createFileRoute('/login')({
+  beforeLoad: async () => {
+    const user = await checkAuthFn()
+    if (user) throw redirect({ to: '/dashboard' })
+  },
+  component: LoginPage,
+})
+
+// ─── Component ───────────────────────────────────────────────────────────────
+
+function LoginPage() {
+  const router = useRouter()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  const loginMutation = useMutation({
+    mutationFn: () => loginFn({ data: { email, password } }),
+    onSuccess: () => {
+      setError(null)
+      router.navigate({ to: '/dashboard' })
+    },
+    onError: () => {
+      setError('Invalid email or password.')
+    },
+  })
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    loginMutation.mutate()
+  }
+
+  return (
+    <main className="page-wrap flex min-h-[calc(100dvh-57px)] items-center px-4 py-14">
+      <div className="island-shell rise-in mx-auto w-full max-w-sm rounded-2xl p-8">
+        <p className="island-kicker mb-2">Creator access</p>
+        <h1 className="display-title mb-6 text-2xl font-bold text-[var(--sea-ink)]">Sign in</h1>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <Field label="Email" type="email" value={email} onChange={setEmail} placeholder="you@example.com" required icon={<Mail size={14} />} />
+          <Field label="Password" type="password" value={password} onChange={setPassword} placeholder="••••••••" required icon={<Lock size={14} />} />
+
+          {error && (
+            <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loginMutation.isPending}
+            className="mt-2 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:opacity-90 disabled:opacity-50"
+            style={{ background: 'var(--palm)', color: 'var(--palm-text)' }}
+          >
+            {loginMutation.isPending ? <Loader2 size={14} className="animate-spin" /> : <LogIn size={14} />}
+            {loginMutation.isPending ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+
+        <p className="mt-6 text-center text-xs text-[var(--sea-ink-soft)]">
+          No account? Create one in the{' '}
+          <a href="https://appwrite.io" target="_blank" rel="noreferrer">Appwrite console</a>.
+        </p>
+      </div>
+    </main>
+  )
+}
+
+function Field({
+  label, type, value, onChange, placeholder, required, icon,
+}: {
+  label: string; type: string; value: string
+  onChange: (v: string) => void; placeholder: string; required?: boolean; icon?: React.ReactNode
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="text-sm font-medium text-[var(--sea-ink)]">{label}</label>
+      <div className="relative flex items-center">
+        {icon && (
+          <span className="pointer-events-none absolute left-3.5" style={{ color: 'var(--sea-ink-soft)' }}>
+            {icon}
+          </span>
+        )}
+        <input
+          type={type} value={value} onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder} required={required}
+          className="w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] py-2.5 text-sm text-[var(--sea-ink)] placeholder:text-[var(--sea-ink-soft)] outline-none transition focus:border-[rgba(50,143,151,0.5)] focus:bg-[var(--surface-strong)]"
+          style={{ paddingLeft: icon ? '2.25rem' : '1rem', paddingRight: '1rem' }}
+        />
+      </div>
+    </div>
+  )
+}
