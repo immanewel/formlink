@@ -81,7 +81,7 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
               </p>
 
               <h1
-                className="rise-in whitespace-nowrap leading-[0.9] tracking-tight"
+                className="rise-in whitespace-nowrap leading-tight tracking-tight"
                 style={{
                   fontFamily: 'Syne, sans-serif',
                   fontWeight: 800,
@@ -95,7 +95,7 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
 
               {form.description && (
                 <p
-                  className="rise-in mt-5 text-base leading-relaxed"
+                  className="rise-in mt-7 text-base leading-relaxed"
                   style={{
                     fontFamily: 'Fraunces, Georgia, serif',
                     fontStyle: 'italic',
