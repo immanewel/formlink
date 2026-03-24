@@ -85,7 +85,7 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
                 style={{
                   fontFamily: 'Syne, sans-serif',
                   fontWeight: 800,
-                  fontSize: 'clamp(2.6rem, 8vw, 4.2rem)',
+                  fontSize: 'clamp(1.8rem, 5vw, 2.6rem)',
                   color: 'var(--sea-ink)',
                   animationDelay: '70ms',
                 }}
