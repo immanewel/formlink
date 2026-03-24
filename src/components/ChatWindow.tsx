@@ -12,11 +12,11 @@ type Props = {
 
 export default function ChatWindow({ form, history, isLoading, isComplete, onSend }: Props) {
   const [input, setInput] = useState('')
+  const [inputFocused, setInputFocused] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const isWelcome = history.length === 0 && !isLoading
 
-  // Only auto-scroll once conversation begins
   useEffect(() => {
     if (isWelcome) return
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -45,50 +45,89 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
   return (
     <div className="flex h-[calc(100dvh-57px)] flex-col" style={{ background: 'var(--bg-base)' }}>
 
-      {/* ── Welcome state ──────────────────────────────────────────────────── */}
+      {/* ── Welcome ─────────────────────────────────────────────────────────── */}
       {isWelcome && (
-        <div className="flex flex-1 flex-col items-center justify-center px-6 py-12">
-          <div className="w-full max-w-lg">
+        <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-6 py-12">
+
+          {/* Ambient orbs — match landing page atmosphere */}
+          <div
+            className="pointer-events-none absolute"
+            style={{
+              top: '-60px', right: '-80px',
+              width: '480px', height: '360px',
+              borderRadius: '50%',
+              background: 'radial-gradient(circle, rgba(45,255,180,0.07), transparent 65%)',
+              filter: 'blur(2px)',
+            }}
+          />
+          <div
+            className="pointer-events-none absolute"
+            style={{
+              bottom: '-40px', left: '-60px',
+              width: '320px', height: '260px',
+              borderRadius: '50%',
+              background: 'radial-gradient(circle, rgba(245,197,53,0.05), transparent 65%)',
+              filter: 'blur(2px)',
+            }}
+          />
+
+          <div className="relative z-10 w-full max-w-lg">
 
             {/* Kicker */}
-            <p className="island-kicker mb-6 flex items-center gap-1.5">
+            <p className="island-kicker rise-in mb-6 flex items-center gap-1.5" style={{ animationDelay: '0ms' }}>
               <MessageSquare size={11} />
-              {form.name}
+              Intake
             </p>
 
-            {/* Form title */}
+            {/* Title */}
             <h1
-              className="mb-3 leading-[0.9] tracking-tight"
+              className="rise-in mb-2 leading-[0.88] tracking-tight"
               style={{
                 fontFamily: 'Syne, sans-serif',
                 fontWeight: 800,
-                fontSize: 'clamp(2.4rem, 7vw, 4rem)',
+                fontSize: 'clamp(2.6rem, 8vw, 4.2rem)',
                 color: 'var(--sea-ink)',
+                animationDelay: '70ms',
               }}
             >
               {form.name}
             </h1>
 
-            {form.description && (
-              <p className="mb-10 text-sm leading-relaxed" style={{ color: 'var(--sea-ink-soft)' }}>
+            {/* Description — Fraunces italic for editorial weight */}
+            {form.description ? (
+              <p
+                className="rise-in mb-10 text-base leading-relaxed"
+                style={{
+                  fontFamily: 'Fraunces, Georgia, serif',
+                  fontStyle: 'italic',
+                  fontWeight: 400,
+                  color: 'var(--sea-ink-soft)',
+                  animationDelay: '140ms',
+                }}
+              >
                 {form.description}
               </p>
+            ) : (
+              <div className="mb-10" />
             )}
 
-            {/* AI greeting card */}
+            {/* Greeting card */}
             <div
-              className="mb-10 rounded-xl p-5"
+              className="rise-in mb-8 rounded-xl p-5"
               style={{
+                borderTop: '1px solid rgba(45,255,180,0.18)',
+                borderRight: '1px solid rgba(45,255,180,0.18)',
+                borderBottom: '1px solid rgba(45,255,180,0.18)',
                 borderLeft: '2px solid var(--lagoon)',
-                background: 'var(--surface)',
-                border: '1px solid var(--line)',
-                borderLeftWidth: '2px',
-                borderLeftColor: 'var(--lagoon)',
+                background: 'rgba(45,255,180,0.035)',
+                backdropFilter: 'blur(8px)',
+                boxShadow: '0 1px 0 rgba(45,255,180,0.08) inset, 0 12px 40px rgba(0,0,0,0.06)',
+                animationDelay: '210ms',
               }}
             >
-              <div className="mb-3 flex items-center gap-2" style={{ color: 'var(--lagoon)', opacity: 0.7 }}>
-                <Sparkles size={13} />
-                <span style={{ fontFamily: 'DM Mono, monospace', fontSize: '10px', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+              <div className="mb-3 flex items-center gap-2">
+                <Sparkles size={12} style={{ color: 'var(--lagoon)', opacity: 0.8 }} />
+                <span style={{ fontFamily: 'DM Mono, monospace', fontSize: '10px', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--lagoon)', opacity: 0.7 }}>
                   AI Assistant
                 </span>
               </div>
@@ -97,31 +136,67 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
               </p>
             </div>
 
-            {/* Input */}
-            <InputBar
-              inputRef={inputRef}
-              input={input}
-              isLoading={false}
-              isComplete={false}
-              onChange={setInput}
-              onKeyDown={handleKeyDown}
-              onSend={handleSend}
-            />
+            {/* Input pill */}
+            <div
+              className="rise-in"
+              style={{
+                animationDelay: '290ms',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '6px 6px 6px 18px',
+                borderRadius: '999px',
+                border: `1px solid ${inputFocused ? 'rgba(45,255,180,0.45)' : 'var(--line)'}`,
+                background: 'var(--surface)',
+                backdropFilter: 'blur(8px)',
+                boxShadow: inputFocused ? '0 0 0 3px rgba(45,255,180,0.07)' : 'none',
+                transition: 'border-color 150ms ease, box-shadow 150ms ease',
+              }}
+            >
+              <input
+                ref={inputRef}
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                onFocus={() => setInputFocused(true)}
+                onBlur={() => setInputFocused(false)}
+                placeholder="Type your answer…"
+                className="flex-1 bg-transparent py-1.5 text-sm outline-none"
+                style={{ color: 'var(--sea-ink)' }}
+              />
+              <button
+                onClick={handleSend}
+                disabled={!input.trim()}
+                aria-label="Send message"
+                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-25"
+                style={{ background: 'var(--palm)', color: 'var(--palm-text)' }}
+              >
+                <Send size={13} />
+              </button>
+            </div>
 
-            <p className="mt-4 text-center" style={{ fontSize: '10px', color: 'var(--sea-ink-soft)', opacity: 0.4 }}>
+            <p
+              className="rise-in mt-5 text-center"
+              style={{ fontSize: '10px', color: 'var(--sea-ink-soft)', opacity: 0.4, animationDelay: '370ms' }}
+            >
               Powered by Formlink · Data saved to Notion
             </p>
           </div>
         </div>
       )}
 
-      {/* ── Active chat state ───────────────────────────────────────────────── */}
+      {/* ── Chat ────────────────────────────────────────────────────────────── */}
       {!isWelcome && (
         <>
           {/* Slim context bar */}
           <div
             className="flex-shrink-0 px-6 py-3"
-            style={{ borderBottom: '1px solid var(--line)', background: 'var(--header-bg)', backdropFilter: 'blur(12px)' }}
+            style={{
+              borderBottom: '1px solid var(--line)',
+              background: 'var(--header-bg)',
+              backdropFilter: 'blur(12px)',
+            }}
           >
             <p className="island-kicker flex items-center gap-1.5">
               <MessageSquare size={11} />
@@ -129,11 +204,10 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
             </p>
           </div>
 
-          {/* Message list */}
-          <div className="flex-1 overflow-y-auto px-6 py-8">
-            <div className="mx-auto flex max-w-lg flex-col gap-6">
+          {/* Thread */}
+          <div className="flex-1 overflow-y-auto px-4 py-8 sm:px-6">
+            <div className="mx-auto flex max-w-lg flex-col gap-4">
 
-              {/* Greeting as first message */}
               <AiBubble text={greeting} />
 
               {history.map((msg, i) =>
@@ -149,25 +223,52 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
             </div>
           </div>
 
-          {/* Input area */}
+          {/* Input bar */}
           <div
-            className="flex-shrink-0 px-6 py-5"
+            className="flex-shrink-0 px-4 py-4 sm:px-6"
             style={{ borderTop: '1px solid var(--line)', background: 'var(--header-bg)', backdropFilter: 'blur(12px)' }}
           >
-            <div className="mx-auto max-w-lg">
-              <InputBar
-                inputRef={inputRef}
-                input={input}
-                isLoading={isLoading}
-                isComplete={isComplete}
-                onChange={setInput}
+            <div
+              className="mx-auto max-w-lg"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '6px 6px 6px 18px',
+                borderRadius: '999px',
+                border: `1px solid ${inputFocused ? 'rgba(45,255,180,0.45)' : 'var(--line)'}`,
+                background: 'var(--surface)',
+                backdropFilter: 'blur(8px)',
+                boxShadow: inputFocused ? '0 0 0 3px rgba(45,255,180,0.07)' : 'none',
+                transition: 'border-color 150ms ease, box-shadow 150ms ease',
+              }}
+            >
+              <input
+                ref={inputRef}
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                onSend={handleSend}
+                onFocus={() => setInputFocused(true)}
+                onBlur={() => setInputFocused(false)}
+                disabled={isLoading || isComplete}
+                placeholder={isComplete ? 'Submission complete' : 'Type your answer…'}
+                className="flex-1 bg-transparent py-1.5 text-sm outline-none disabled:opacity-40"
+                style={{ color: 'var(--sea-ink)' }}
               />
-              <p className="mt-3 text-center" style={{ fontSize: '10px', color: 'var(--sea-ink-soft)', opacity: 0.45 }}>
-                Powered by Formlink · Data saved to Notion
-              </p>
+              <button
+                onClick={handleSend}
+                disabled={!input.trim() || isLoading || isComplete}
+                aria-label="Send message"
+                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-25"
+                style={{ background: 'var(--palm)', color: 'var(--palm-text)' }}
+              >
+                <Send size={13} />
+              </button>
             </div>
+            <p className="mt-3 text-center" style={{ fontSize: '10px', color: 'var(--sea-ink-soft)', opacity: 0.4 }}>
+              Powered by Formlink · Data saved to Notion
+            </p>
           </div>
         </>
       )}
@@ -175,61 +276,22 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
   )
 }
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
-
-type InputBarProps = {
-  inputRef: React.RefObject<HTMLInputElement | null>
-  input: string
-  isLoading: boolean
-  isComplete: boolean
-  onChange: (val: string) => void
-  onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void
-  onSend: () => void
-}
-
-function InputBar({ inputRef, input, isLoading, isComplete, onChange, onKeyDown, onSend }: InputBarProps) {
-  return (
-    <div className="flex items-center gap-4">
-      <input
-        ref={inputRef}
-        type="text"
-        value={input}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={onKeyDown}
-        disabled={isLoading || isComplete}
-        placeholder={isComplete ? 'Submission complete' : 'Type your answer…'}
-        className="flex-1 bg-transparent py-2 text-sm outline-none disabled:opacity-40"
-        style={{
-          color: 'var(--sea-ink)',
-          borderBottom: '1px solid var(--line)',
-          transition: 'border-color 150ms ease',
-        }}
-        onFocus={(e) => (e.currentTarget.style.borderBottomColor = 'rgba(45,255,180,0.5)')}
-        onBlur={(e) => (e.currentTarget.style.borderBottomColor = 'var(--line)')}
-      />
-      <button
-        onClick={onSend}
-        disabled={!input.trim() || isLoading || isComplete}
-        aria-label="Send message"
-        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-25"
-        style={{ background: 'var(--palm)', color: 'var(--palm-text)' }}
-      >
-        <Send size={13} />
-      </button>
-    </div>
-  )
-}
+// ─── Bubbles ──────────────────────────────────────────────────────────────────
 
 function AiBubble({ text }: { text: string }) {
   return (
-    <div className="flex items-start gap-4">
-      <div
-        className="mt-1 flex-shrink-0 self-stretch rounded-full"
-        style={{ width: '2px', background: 'var(--lagoon)', opacity: 0.7, minHeight: '18px', animation: 'glow-pulse 3s infinite' }}
-      />
-      <p className="text-sm leading-relaxed" style={{ color: 'var(--sea-ink)', paddingTop: '1px' }}>
-        {text}
-      </p>
+    <div
+      className="rounded-sm rounded-r-xl px-4 py-3 text-sm leading-relaxed"
+      style={{
+        borderTop: '1px solid rgba(45,255,180,0.13)',
+        borderRight: '1px solid rgba(45,255,180,0.13)',
+        borderBottom: '1px solid rgba(45,255,180,0.13)',
+        borderLeft: '2px solid var(--lagoon)',
+        background: 'rgba(45,255,180,0.03)',
+        color: 'var(--sea-ink)',
+      }}
+    >
+      {text}
     </div>
   )
 }
@@ -238,7 +300,7 @@ function UserBubble({ text }: { text: string }) {
   return (
     <div className="flex justify-end">
       <div
-        className="max-w-[72%] rounded-2xl rounded-br-sm px-4 py-2.5 text-sm leading-relaxed"
+        className="max-w-[78%] rounded-2xl rounded-br-sm px-4 py-2.5 text-sm leading-relaxed"
         style={{
           background: 'var(--surface-strong)',
           border: '1px solid var(--line)',
@@ -253,25 +315,28 @@ function UserBubble({ text }: { text: string }) {
 
 function TypingIndicator() {
   return (
-    <div className="flex items-start gap-4">
-      <div
-        className="mt-1 flex-shrink-0 self-stretch rounded-full"
-        style={{ width: '2px', background: 'var(--lagoon)', minHeight: '18px', animation: 'glow-pulse 1.5s infinite' }}
-      />
-      <div className="flex items-center gap-1.5 py-1">
-        {[0, 1, 2].map((i) => (
-          <span
-            key={i}
-            className="block rounded-full"
-            style={{
-              width: '5px',
-              height: '5px',
-              background: 'var(--lagoon)',
-              animation: `pulse-dot 1.4s ${i * 0.18}s infinite`,
-            }}
-          />
-        ))}
-      </div>
+    <div
+      className="flex items-center gap-1.5 rounded-sm rounded-r-xl px-4 py-3"
+      style={{
+        borderTop: '1px solid rgba(45,255,180,0.13)',
+        borderRight: '1px solid rgba(45,255,180,0.13)',
+        borderBottom: '1px solid rgba(45,255,180,0.13)',
+        borderLeft: '2px solid var(--lagoon)',
+        background: 'rgba(45,255,180,0.03)',
+        width: 'fit-content',
+      }}
+    >
+      {[0, 1, 2].map((i) => (
+        <span
+          key={i}
+          className="block rounded-full"
+          style={{
+            width: '5px', height: '5px',
+            background: 'var(--lagoon)',
+            animation: `pulse-dot 1.4s ${i * 0.18}s infinite`,
+          }}
+        />
+      ))}
     </div>
   )
 }
@@ -281,11 +346,12 @@ function CompletedCard() {
     <div
       className="rounded-xl px-5 py-4"
       style={{
-        border: '1px solid rgba(245,197,53,0.25)',
-        background: 'rgba(245,197,53,0.06)',
+        border: '1px solid rgba(245,197,53,0.28)',
+        background: 'rgba(245,197,53,0.05)',
+        boxShadow: '0 1px 0 rgba(245,197,53,0.08) inset',
       }}
     >
-      <p className="flex items-center gap-2 font-semibold" style={{ color: 'var(--palm)' }}>
+      <p className="flex items-center gap-2 text-sm font-semibold" style={{ color: 'var(--palm)' }}>
         <CheckCircle2 size={15} />
         Submitted to Notion
       </p>
