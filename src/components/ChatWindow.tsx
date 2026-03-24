@@ -47,14 +47,14 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
 
       {/* ── Welcome ─────────────────────────────────────────────────────────── */}
       {isWelcome && (
-        <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-6 py-12">
+        <div className="relative flex flex-1 flex-col overflow-hidden">
 
-          {/* Ambient orbs — match landing page atmosphere */}
+          {/* Ambient orbs */}
           <div
             className="pointer-events-none absolute"
             style={{
-              top: '-60px', right: '-80px',
-              width: '480px', height: '360px',
+              top: '-40px', right: '-60px',
+              width: '460px', height: '340px',
               borderRadius: '50%',
               background: 'radial-gradient(circle, rgba(45,255,180,0.07), transparent 65%)',
               filter: 'blur(2px)',
@@ -63,125 +63,130 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
           <div
             className="pointer-events-none absolute"
             style={{
-              bottom: '-40px', left: '-60px',
-              width: '320px', height: '260px',
+              bottom: '120px', left: '-80px',
+              width: '340px', height: '260px',
               borderRadius: '50%',
               background: 'radial-gradient(circle, rgba(245,197,53,0.05), transparent 65%)',
               filter: 'blur(2px)',
             }}
           />
 
-          <div className="relative z-10 w-full max-w-lg">
+          {/* ── TOP — form identity ─────────────────────────────────────────── */}
+          <div className="relative z-10 px-6 pt-10 sm:pt-14">
+            <div className="mx-auto max-w-lg">
 
-            {/* Kicker */}
-            <p className="island-kicker rise-in mb-6 flex items-center gap-1.5" style={{ animationDelay: '0ms' }}>
-              <MessageSquare size={11} />
-              Intake
-            </p>
+              <p className="island-kicker rise-in mb-5 flex items-center gap-1.5" style={{ animationDelay: '0ms' }}>
+                <MessageSquare size={11} />
+                Intake
+              </p>
 
-            {/* Title */}
-            <h1
-              className="rise-in mb-1 leading-[0.88] tracking-tight"
-              style={{
-                fontFamily: 'Syne, sans-serif',
-                fontWeight: 800,
-                fontSize: 'clamp(2.6rem, 8vw, 4.2rem)',
-                color: 'var(--sea-ink)',
-                animationDelay: '70ms',
-              }}
-            >
-              {form.name}
-            </h1>
-
-            {/* Description — Fraunces italic for editorial weight */}
-            {form.description ? (
-              <p
-                className="rise-in mb-10 text-base leading-relaxed"
+              <h1
+                className="rise-in leading-[0.9] tracking-tight"
                 style={{
-                  fontFamily: 'Fraunces, Georgia, serif',
-                  fontStyle: 'italic',
-                  fontWeight: 400,
-                  color: 'var(--sea-ink-soft)',
-                  animationDelay: '140ms',
+                  fontFamily: 'Syne, sans-serif',
+                  fontWeight: 800,
+                  fontSize: 'clamp(2.6rem, 8vw, 4.2rem)',
+                  color: 'var(--sea-ink)',
+                  animationDelay: '70ms',
                 }}
               >
-                {form.description}
-              </p>
-            ) : (
-              <div className="mb-10" />
-            )}
+                {form.name}
+              </h1>
 
-            {/* Greeting card */}
-            <div
-              className="rise-in mb-14 rounded-xl p-5"
-              style={{
-                borderTop: '1px solid rgba(45,255,180,0.18)',
-                borderRight: '1px solid rgba(45,255,180,0.18)',
-                borderBottom: '1px solid rgba(45,255,180,0.18)',
-                borderLeft: '2px solid var(--lagoon)',
-                background: 'rgba(45,255,180,0.035)',
-                backdropFilter: 'blur(8px)',
-                boxShadow: '0 1px 0 rgba(45,255,180,0.08) inset, 0 12px 40px rgba(0,0,0,0.06)',
-                animationDelay: '210ms',
-              }}
-            >
-              <div className="mb-3 flex items-center gap-2">
-                <Sparkles size={12} style={{ color: 'var(--lagoon)', opacity: 0.8 }} />
-                <span style={{ fontFamily: 'DM Mono, monospace', fontSize: '10px', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--lagoon)', opacity: 0.7 }}>
-                  AI Assistant
-                </span>
-              </div>
-              <p className="text-sm leading-relaxed" style={{ color: 'var(--sea-ink)' }}>
-                {greeting}
-              </p>
+              {form.description && (
+                <p
+                  className="rise-in mt-5 text-base leading-relaxed"
+                  style={{
+                    fontFamily: 'Fraunces, Georgia, serif',
+                    fontStyle: 'italic',
+                    fontWeight: 400,
+                    color: 'var(--sea-ink-soft)',
+                    animationDelay: '150ms',
+                    maxWidth: '36rem',
+                  }}
+                >
+                  {form.description}
+                </p>
+              )}
             </div>
+          </div>
 
-            {/* Input pill */}
-            <div
-              className="rise-in"
-              style={{
-                animationDelay: '290ms',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '6px 6px 6px 18px',
-                borderRadius: '999px',
-                border: `1px solid ${inputFocused ? 'rgba(45,255,180,0.45)' : 'var(--line)'}`,
-                background: 'var(--surface)',
-                backdropFilter: 'blur(8px)',
-                boxShadow: inputFocused ? '0 0 0 3px rgba(45,255,180,0.07)' : 'none',
-                transition: 'border-color 150ms ease, box-shadow 150ms ease',
-              }}
-            >
-              <input
-                ref={inputRef}
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                onFocus={() => setInputFocused(true)}
-                onBlur={() => setInputFocused(false)}
-                placeholder="Type your answer…"
-                className="flex-1 bg-transparent py-1.5 text-sm outline-none"
-                style={{ color: 'var(--sea-ink)' }}
-              />
-              <button
-                onClick={handleSend}
-                disabled={!input.trim()}
-                aria-label="Send message"
-                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-25"
-                style={{ background: 'var(--palm)', color: 'var(--palm-text)' }}
+          {/* ── SPACER — pushes chat to bottom ──────────────────────────────── */}
+          <div className="flex-1" />
+
+          {/* ── BOTTOM — chat zone ──────────────────────────────────────────── */}
+          <div className="relative z-10 px-6 pb-6 sm:pb-8">
+            <div className="mx-auto max-w-lg">
+
+              {/* Greeting card */}
+              <div
+                className="rise-in mb-4 rounded-xl p-5"
+                style={{
+                  borderTop: '1px solid rgba(45,255,180,0.18)',
+                  borderRight: '1px solid rgba(45,255,180,0.18)',
+                  borderBottom: '1px solid rgba(45,255,180,0.18)',
+                  borderLeft: '2px solid var(--lagoon)',
+                  background: 'rgba(45,255,180,0.035)',
+                  backdropFilter: 'blur(8px)',
+                  boxShadow: '0 1px 0 rgba(45,255,180,0.08) inset, 0 12px 40px rgba(0,0,0,0.06)',
+                  animationDelay: '230ms',
+                }}
               >
-                <Send size={13} />
-              </button>
-            </div>
+                <div className="mb-3 flex items-center gap-2">
+                  <Sparkles size={12} style={{ color: 'var(--lagoon)', opacity: 0.8 }} />
+                  <span style={{ fontFamily: 'DM Mono, monospace', fontSize: '10px', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--lagoon)', opacity: 0.7 }}>
+                    AI Assistant
+                  </span>
+                </div>
+                <p className="text-sm leading-relaxed" style={{ color: 'var(--sea-ink)' }}>
+                  {greeting}
+                </p>
+              </div>
 
-            <p
-              className="rise-in mt-5 text-center"
-              style={{ fontSize: '10px', color: 'var(--sea-ink-soft)', opacity: 0.4, animationDelay: '370ms' }}
-            >
-              Powered by Formlink · Data saved to Notion
-            </p>
+              {/* Input pill */}
+              <div
+                className="rise-in"
+                style={{
+                  animationDelay: '300ms',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '6px 6px 6px 18px',
+                  borderRadius: '999px',
+                  border: `1px solid ${inputFocused ? 'rgba(45,255,180,0.45)' : 'var(--line)'}`,
+                  background: 'var(--surface)',
+                  backdropFilter: 'blur(8px)',
+                  boxShadow: inputFocused ? '0 0 0 3px rgba(45,255,180,0.07)' : 'none',
+                  transition: 'border-color 150ms ease, box-shadow 150ms ease',
+                }}
+              >
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  onFocus={() => setInputFocused(true)}
+                  onBlur={() => setInputFocused(false)}
+                  placeholder="Type your answer…"
+                  className="flex-1 bg-transparent py-1.5 text-sm outline-none"
+                  style={{ color: 'var(--sea-ink)' }}
+                />
+                <button
+                  onClick={handleSend}
+                  disabled={!input.trim()}
+                  aria-label="Send message"
+                  className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-25"
+                  style={{ background: 'var(--palm)', color: 'var(--palm-text)' }}
+                >
+                  <Send size={13} />
+                </button>
+              </div>
+
+              <p className="rise-in mt-4 text-center" style={{ fontSize: '10px', color: 'var(--sea-ink-soft)', opacity: 0.4, animationDelay: '370ms' }}>
+                Powered by Formlink · Data saved to Notion
+              </p>
+            </div>
           </div>
         </div>
       )}
