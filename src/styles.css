@@ -264,6 +264,33 @@ pre code {
   background: var(--header-bg);
 }
 
+/* ─── Button lift effects ────────────────────────────────────────────────── */
+
+.btn-lift-amber {
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 260ms ease;
+}
+.btn-lift-amber:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 28px rgba(245, 197, 53, 0.38);
+}
+.btn-lift-amber:active {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(245, 197, 53, 0.25);
+}
+
+.btn-lift-glass {
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 260ms ease, border-color 260ms ease;
+}
+.btn-lift-glass:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 28px rgba(45, 255, 180, 0.12);
+  border-color: rgba(45, 255, 180, 0.4) !important;
+}
+.btn-lift-glass:active {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(45, 255, 180, 0.08);
+}
+
 /* ─── Animations ─────────────────────────────────────────────────────────── */
 
 .rise-in {

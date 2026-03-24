@@ -61,7 +61,7 @@ function Landing() {
         <div className="relative z-10 flex flex-wrap gap-3">
           <a
             href="/f/consulting-intake"
-            className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold no-underline transition hover:-translate-y-0.5"
+            className="btn-lift-amber inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold no-underline"
             style={{ background: 'var(--palm)', color: 'var(--palm-text)' }}
           >
             Try the demo form
@@ -69,7 +69,7 @@ function Landing() {
           </a>
           <Link
             to="/dashboard"
-            className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold no-underline transition hover:-translate-y-0.5"
+            className="btn-lift-glass inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold no-underline"
             style={{ border: '1px solid var(--chip-line)', background: 'var(--chip-bg)', color: 'var(--lagoon-deep)' }}
           >
             <LayoutDashboard size={14} />
