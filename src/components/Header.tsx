@@ -1,7 +1,7 @@
-import { Link } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
-import { Home, LayoutDashboard, LogIn } from 'lucide-react'
-import { getSessionFn } from '#/routes/dashboard'
+import { Link, useRouter } from '@tanstack/react-router'
+import { useQuery, useMutation } from '@tanstack/react-query'
+import { Home, LayoutDashboard, LogIn, LogOut } from 'lucide-react'
+import { getSessionFn, logoutFn } from '#/routes/dashboard'
 import ThemeToggle from './ThemeToggle'
 
 export const currentUserQueryOptions = {
@@ -13,6 +13,12 @@ export const currentUserQueryOptions = {
 
 export default function Header() {
   const { data: user } = useQuery(currentUserQueryOptions)
+  const router = useRouter()
+
+  const logoutMutation = useMutation({
+    mutationFn: () => logoutFn(),
+    onSuccess: () => router.navigate({ to: '/login' }),
+  })
 
   return (
     <header
@@ -46,6 +52,15 @@ export default function Header() {
               <Link to="/dashboard" className="nav-link" activeProps={{ className: 'nav-link is-active' }}>
                 <NavItem icon={<LayoutDashboard size={13} />} label="Dashboard" />
               </Link>
+            )}
+            {user && (
+              <button
+                onClick={() => logoutMutation.mutate()}
+                disabled={logoutMutation.isPending}
+                className="nav-link border-none bg-transparent p-0 disabled:opacity-40"
+              >
+                <NavItem icon={<LogOut size={13} />} label={logoutMutation.isPending ? 'Signing out…' : 'Sign out'} />
+              </button>
             )}
             {!user && (
               <Link to="/login" className="nav-link" activeProps={{ className: 'nav-link is-active' }}>
