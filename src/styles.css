@@ -63,6 +63,20 @@
   --grain-opacity: 0.12;
 }
 
+/* ─── Selection ─────────────────────────────────────────────────────────────── */
+
+/* Dark (default): mint glow on void */
+::selection {
+  background: rgba(45, 255, 180, 0.22);
+  color: #ddeee6;
+}
+
+/* Light: teal tint on parchment */
+:root.light ::selection {
+  background: rgba(0, 158, 122, 0.18);
+  color: #0e1c13;
+}
+
 /* ─── Base ─────────────────────────────────────────────────────────────────── */
 
 * {

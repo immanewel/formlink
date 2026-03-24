@@ -33,7 +33,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
       </head>
-      <body className="font-sans antialiased [overflow-wrap:anywhere] selection:bg-[rgba(45,255,180,0.18)] selection:text-[#ddeee6]">
+      <body className="font-sans antialiased [overflow-wrap:anywhere]">
         <QueryClientProvider client={queryClient}>
           <Header />
           {children}
