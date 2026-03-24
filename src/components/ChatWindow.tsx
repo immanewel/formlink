@@ -81,7 +81,7 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
 
             {/* Title */}
             <h1
-              className="rise-in mb-2 leading-[0.88] tracking-tight"
+              className="rise-in mb-1 leading-[0.88] tracking-tight"
               style={{
                 fontFamily: 'Syne, sans-serif',
                 fontWeight: 800,
@@ -113,7 +113,7 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
 
             {/* Greeting card */}
             <div
-              className="rise-in mb-8 rounded-xl p-5"
+              className="rise-in mb-14 rounded-xl p-5"
               style={{
                 borderTop: '1px solid rgba(45,255,180,0.18)',
                 borderRight: '1px solid rgba(45,255,180,0.18)',
