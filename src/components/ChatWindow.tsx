@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Send, CheckCircle2, MessageSquare, Sparkles } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { Send, CheckCircle2, MessageSquare, Sparkles, ArrowLeft } from 'lucide-react'
 import type { ChatMessage, Form } from '#/types'
 
 type Props = {
@@ -8,9 +9,10 @@ type Props = {
   isLoading: boolean
   isComplete: boolean
   onSend: (message: string) => void
+  showBackToDashboard?: boolean
 }
 
-export default function ChatWindow({ form, history, isLoading, isComplete, onSend }: Props) {
+export default function ChatWindow({ form, history, isLoading, isComplete, onSend, showBackToDashboard }: Props) {
   const [input, setInput] = useState('')
   const [inputFocused, setInputFocused] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -84,7 +86,18 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
           <div className="relative z-10 px-6 pt-10 sm:pt-14">
             <div className="mx-auto max-w-lg">
 
-              <p className="island-kicker rise-in mb-5 flex items-center gap-1.5" style={{ animationDelay: '0ms' }}>
+              {showBackToDashboard && (
+                <Link
+                  to="/dashboard"
+                  className="rise-in mb-4 inline-flex items-center gap-1.5 no-underline transition hover:opacity-70"
+                  style={{ fontFamily: 'DM Mono, monospace', fontSize: '10px', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--sea-ink-soft)', animationDelay: '0ms' }}
+                >
+                  <ArrowLeft size={11} />
+                  Dashboard
+                </Link>
+              )}
+
+              <p className="island-kicker rise-in mb-5 flex items-center gap-1.5" style={{ animationDelay: showBackToDashboard ? '40ms' : '0ms' }}>
                 <MessageSquare size={11} />
                 Intake
               </p>
@@ -212,10 +225,22 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
               backdropFilter: 'blur(12px)',
             }}
           >
-            <p className="island-kicker flex items-center gap-1.5">
-              <MessageSquare size={11} />
-              {form.name}
-            </p>
+            <div className="flex items-center justify-between">
+              <p className="island-kicker flex items-center gap-1.5">
+                <MessageSquare size={11} />
+                {form.name}
+              </p>
+              {showBackToDashboard && (
+                <Link
+                  to="/dashboard"
+                  className="inline-flex items-center gap-1.5 no-underline transition hover:opacity-70"
+                  style={{ fontFamily: 'DM Mono, monospace', fontSize: '10px', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--sea-ink-soft)' }}
+                >
+                  <ArrowLeft size={11} />
+                  Dashboard
+                </Link>
+              )}
+            </div>
           </div>
 
           {/* Thread */}

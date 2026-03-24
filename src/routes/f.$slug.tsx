@@ -1,9 +1,9 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { z } from 'zod'
-import { ArrowLeft } from 'lucide-react'
+
 import { DB_ID, ID, SUBMISSIONS_COLLECTION, createAdminClient } from '#/lib/appwrite'
 import { callClaude } from '#/lib/anthropic'
 import { getFormBySlug, isFormActive } from '#/lib/forms'
@@ -127,30 +127,14 @@ function FormPage() {
   if (!form) return null
 
   return (
-    <>
-      {user && (
-        <div
-          className="px-4 py-2"
-          style={{ borderBottom: '1px solid var(--line)', background: 'var(--header-bg)' }}
-        >
-          <Link
-            to="/dashboard"
-            className="inline-flex items-center gap-1.5 no-underline transition hover:opacity-70"
-            style={{ fontFamily: 'DM Mono, monospace', fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--sea-ink-soft)' }}
-          >
-            <ArrowLeft size={12} />
-            Dashboard
-          </Link>
-        </div>
-      )}
-      <ChatWindow
+    <ChatWindow
       form={form}
       history={history}
       isLoading={turnMutation.isPending}
       isComplete={isComplete}
       onSend={handleSend}
+      showBackToDashboard={!!user}
     />
-    </>
   )
 }
 
