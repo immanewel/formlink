@@ -1,17 +1,36 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import { Plus, FileText, ArrowRight } from 'lucide-react'
+import { Plus, FileText, ArrowRight, Inbox } from 'lucide-react'
+import { DB_ID, SUBMISSIONS_COLLECTION, Query, createAdminClient } from '#/lib/appwrite'
 import { getAuthUser } from '#/lib/auth'
 import { getFormsByUser } from '#/lib/forms'
 import type { Form } from '#/types'
 
+type FormWithCount = Form & { submissionCount: number }
+
 // ─── Server function ──────────────────────────────────────────────────────────
 
-const getFormsFn = createServerFn().handler(async (): Promise<Form[]> => {
+const getFormsFn = createServerFn().handler(async (): Promise<FormWithCount[]> => {
   const user = await getAuthUser()
   if (!user) throw new Error('UNAUTHORIZED')
-  return getFormsByUser(user.$id)
+
+  const forms = await getFormsByUser(user.$id)
+  if (forms.length === 0) return []
+
+  const { databases } = createAdminClient()
+  const submissionsRes = await databases.listDocuments(DB_ID, SUBMISSIONS_COLLECTION, [
+    Query.equal('form_id', forms.map((f) => f.$id)),
+    Query.limit(5000),
+  ])
+
+  const counts = submissionsRes.documents.reduce<Record<string, number>>((acc, doc) => {
+    const id = doc.form_id as string
+    acc[id] = (acc[id] ?? 0) + 1
+    return acc
+  }, {})
+
+  return forms.map((f) => ({ ...f, submissionCount: counts[f.$id] ?? 0 }))
 })
 
 // ─── Query options ────────────────────────────────────────────────────────────
@@ -70,7 +89,7 @@ function DashboardIndex() {
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function FormCard({ form }: { form: Form }) {
+function FormCard({ form }: { form: FormWithCount }) {
   const isExpired = form.expires_at ? new Date(form.expires_at) < new Date() : false
   const status = !form.active ? 'Inactive' : isExpired ? 'Expired' : 'Active'
   const statusColor =
@@ -103,7 +122,10 @@ function FormCard({ form }: { form: Form }) {
 
       <div className="flex items-center justify-between text-xs text-[var(--sea-ink-soft)]">
         <span className="font-mono opacity-70">/f/{form.slug}</span>
-        <ArrowRight size={12} style={{ opacity: 0.4 }} />
+        <span className="flex items-center gap-1 opacity-60">
+          <Inbox size={11} />
+          {form.submissionCount}
+        </span>
       </div>
     </a>
   )
