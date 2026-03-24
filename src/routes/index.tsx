@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { ArrowRight, LayoutDashboard, MessageSquare, Link2, Database, Sparkles, Zap, GitBranch, ShieldCheck } from 'lucide-react'
+import { ArrowRight, LayoutDashboard, MessageSquare, Link2, Database, Sparkles, Zap, GitBranch, ShieldCheck, Layers, Code2, Server, Brain, BookOpen, CreditCard } from 'lucide-react'
 
 export const Route = createFileRoute('/')({ component: Landing })
 
@@ -139,21 +139,27 @@ function Landing() {
       >
         <p className="island-kicker mr-4 flex-shrink-0">Stack</p>
         {[
-          'TanStack Start', 'TypeScript', 'Appwrite', 'Anthropic Claude', 'Notion MCP', 'Paddle (Phase 2)',
-        ].map((tag) => (
+          ['TanStack Start', <Layers size={11} />],
+          ['TypeScript', <Code2 size={11} />],
+          ['Appwrite', <Server size={11} />],
+          ['Anthropic Claude', <Brain size={11} />],
+          ['Notion MCP', <BookOpen size={11} />],
+          ['Paddle (Phase 2)', <CreditCard size={11} />],
+        ].map(([tag, icon]) => (
           <span
-            key={tag}
-            className="rounded-full px-3 py-1"
+            key={tag as string}
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5"
             style={{
               fontFamily: 'DM Mono, monospace',
               fontSize: '10px',
               letterSpacing: '0.06em',
               border: '1px solid var(--line)',
-              background: 'var(--surface)',
-              color: 'var(--sea-ink-soft)',
+              background: 'var(--surface-strong)',
+              color: 'var(--sea-ink)',
             }}
           >
-            {tag}
+            <span style={{ color: 'var(--lagoon)', opacity: 0.75 }}>{icon as React.ReactNode}</span>
+            {tag as string}
           </span>
         ))}
       </section>
