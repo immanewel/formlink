@@ -23,7 +23,7 @@ export const notionOAuthUrlFn = createServerFn({ method: 'GET' }).handler(async 
 })
 
 const oauthCallbackFn = createServerFn({ method: 'GET' })
-  .validator(z.object({ secret: z.string(), userId: z.string() }))
+  .inputValidator(z.object({ secret: z.string(), userId: z.string() }))
   .handler(async ({ data }) => {
     const { account } = createSessionClient(data.secret)
 
@@ -41,10 +41,9 @@ const oauthCallbackFn = createServerFn({ method: 'GET' })
 // ─── Route ────────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute('/auth/callback')({
-  validateSearch: z.object({
-    secret: z.string().optional(),
-    userId: z.string().optional(),
-    expire: z.string().optional(),
+  validateSearch: (search: Record<string, unknown>) => ({
+    secret: search.secret as string | undefined,
+    userId: search.userId as string | undefined,
   }),
   loader: async ({ location }) => {
     const { secret, userId } = location.search
