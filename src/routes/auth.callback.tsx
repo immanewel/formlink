@@ -22,29 +22,26 @@ export const notionOAuthUrlFn = createServerFn({ method: 'GET' }).handler(async 
   return url.toString()
 })
 
-const oauthCallbackFn = createServerFn({ method: 'GET' })
-  .inputValidator(z.object({ secret: z.string(), userId: z.string() }))
+/**
+ * Exchanges the one-time OAuth verification token for a real Appwrite session.
+ * Returns the session secret — cookie is set by the caller (beforeLoad),
+ * not here, so it lands in the correct SSR response context.
+ */
+const exchangeOAuthTokenFn = createServerFn({ method: 'GET' })
+  .inputValidator(z.object({ userId: z.string(), secret: z.string() }))
   .handler(async ({ data }) => {
-    // Exchange the one-time OAuth verification token for a real session.
-    // data.secret from Appwrite's callback URL is NOT the session secret —
-    // you must call createSession() to get the actual session.secret for cookie storage.
     const { account } = createAnonClient()
     const session = await account.createSession(data.userId, data.secret)
 
-    const { setSessionCookie } = await import('#/lib/auth')
-    setSessionCookie(session.secret)
-
-    // Store Notion token in user prefs — best effort for Phase 1
+    // Best-effort: store Notion token for Phase 1 MCP use
     if (session.providerAccessToken) {
       try {
         const { users } = createAdminClient()
         await users.updatePrefs(data.userId, { notion_access_token: session.providerAccessToken })
-      } catch {
-        // non-fatal
-      }
+      } catch { /* non-fatal */ }
     }
 
-    return { success: true as const }
+    return { sessionSecret: session.secret }
   })
 
 // ─── Route ────────────────────────────────────────────────────────────────────
@@ -57,7 +54,14 @@ export const Route = createFileRoute('/auth/callback')({
   beforeLoad: async ({ search }) => {
     const { secret, userId } = search
     if (!secret || !userId) throw redirect({ to: '/login' })
-    await oauthCallbackFn({ data: { secret, userId } })
+
+    const { sessionSecret } = await exchangeOAuthTokenFn({ data: { userId, secret } })
+
+    // Set cookie here — in the same SSR response context as the redirect,
+    // not inside the server function where it would be in a separate HTTP context.
+    const { setSessionCookie } = await import('#/lib/auth')
+    setSessionCookie(sessionSecret)
+
     throw redirect({ to: '/dashboard' })
   },
   component: () => null,
