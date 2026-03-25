@@ -20,7 +20,7 @@ export const notionOAuthUrlFn = createServerFn({ method: 'GET' }).handler(async 
   // endpoint already includes /v1 (e.g. https://fra.cloud.appwrite.io/v1)
   const url = new URL(`${endpoint}/account/sessions/oauth2/notion`)
   url.searchParams.set('project', projectId)
-  url.searchParams.set('success', `${appUrl}/auth/callback`)
+  url.searchParams.set('success', `${appUrl}/api/auth/callback`)
   url.searchParams.set('failure', `${appUrl}/login`)
   return url.toString()
 })
