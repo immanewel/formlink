@@ -1,5 +1,5 @@
 import { Link, useRouter } from '@tanstack/react-router'
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Home, LayoutDashboard, LogIn, LogOut } from 'lucide-react'
 import { getSessionFn, logoutFn } from '#/routes/dashboard'
 import ThemeToggle from './ThemeToggle'
@@ -14,10 +14,14 @@ export const currentUserQueryOptions = {
 export default function Header() {
   const { data: user } = useQuery(currentUserQueryOptions)
   const router = useRouter()
+  const queryClient = useQueryClient()
 
   const logoutMutation = useMutation({
     mutationFn: () => logoutFn(),
-    onSuccess: () => router.navigate({ to: '/login' }),
+    onSuccess: () => {
+      queryClient.setQueryData(['current-user'], null)
+      router.navigate({ to: '/login' })
+    },
   })
 
   return (

@@ -1,6 +1,6 @@
 import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Mail, Lock, LogIn, Loader2, Eye, EyeOff } from 'lucide-react'
 import { z } from 'zod'
@@ -41,6 +41,7 @@ export const Route = createFileRoute('/login')({
 
 function LoginPage() {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -49,6 +50,7 @@ function LoginPage() {
     mutationFn: () => loginFn({ data: { email, password } }),
     onSuccess: () => {
       setError(null)
+      queryClient.invalidateQueries({ queryKey: ['current-user'] })
       router.navigate({ to: '/dashboard' })
     },
     onError: () => {
