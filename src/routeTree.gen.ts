@@ -16,6 +16,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as FSlugRouteImport } from './routes/f.$slug'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as DashboardFormsNewRouteImport } from './routes/dashboard.forms.new'
 import { Route as DashboardFormsIdRouteImport } from './routes/dashboard.forms.$id'
 
@@ -54,6 +55,11 @@ const FSlugRoute = FSlugRouteImport.update({
   path: '/f/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardFormsNewRoute = DashboardFormsNewRouteImport.update({
   id: '/forms/new',
   path: '/forms/new',
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/f/$slug': typeof FSlugRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/forms/$id': typeof DashboardFormsIdRoute
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/f/$slug': typeof FSlugRoute
   '/dashboard': typeof DashboardIndexRoute
   '/dashboard/forms/$id': typeof DashboardFormsIdRoute
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/f/$slug': typeof FSlugRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/forms/$id': typeof DashboardFormsIdRoute
@@ -106,6 +115,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/login'
     | '/register'
+    | '/auth/callback'
     | '/f/$slug'
     | '/dashboard/'
     | '/dashboard/forms/$id'
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/login'
     | '/register'
+    | '/auth/callback'
     | '/f/$slug'
     | '/dashboard'
     | '/dashboard/forms/$id'
@@ -127,6 +138,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/login'
     | '/register'
+    | '/auth/callback'
     | '/f/$slug'
     | '/dashboard/'
     | '/dashboard/forms/$id'
@@ -139,6 +151,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRouteWithChildren
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
   FSlugRoute: typeof FSlugRoute
 }
 
@@ -193,6 +206,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard/forms/new': {
       id: '/dashboard/forms/new'
       path: '/forms/new'
@@ -232,6 +252,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRouteWithChildren,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
   FSlugRoute: FSlugRoute,
 }
 export const routeTree = rootRouteImport
