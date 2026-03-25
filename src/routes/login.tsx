@@ -1,4 +1,4 @@
-import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
+import { createFileRoute, redirect, useRouter, Link } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -98,8 +98,8 @@ function LoginPage() {
         </form>
 
         <p className="mt-6 text-center text-xs text-[var(--sea-ink-soft)]">
-          No account? Create one in the{' '}
-          <a href="https://appwrite.io" target="_blank" rel="noreferrer">Appwrite console</a>.
+          No account?{' '}
+          <Link to="/register" className="font-medium">Create one</Link>.
         </p>
       </div>
     </main>
