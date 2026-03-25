@@ -1,72 +1,55 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import { useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { z } from 'zod'
-import { createAdminClient, createAnonClient } from '#/lib/appwrite'
-import { setSessionCookie } from '#/lib/auth'
+
+import { createAnonClient, createAdminClient, OAuthProvider } from '#/lib/appwrite'
 
 // ─── Server functions ─────────────────────────────────────────────────────────
 
 /**
- * Returns the Appwrite Notion OAuth URL.
+ * Returns the Appwrite Notion OAuth URL via the token-based flow.
+ * Uses `createOAuth2Token` (recommended for SSR) instead of manually
+ * constructing the old `createOAuth2Session` REST URL.
  * Exported so login + register pages can share it.
  */
 export const notionOAuthUrlFn = createServerFn({ method: 'GET' }).handler(async () => {
-  const endpoint = process.env.APPWRITE_ENDPOINT!
-  const projectId = process.env.APPWRITE_PROJECT_ID!
   const appUrl = process.env.APP_URL ?? 'http://localhost:3000'
-
-  // endpoint already includes /v1 (e.g. https://fra.cloud.appwrite.io/v1)
-  const url = new URL(`${endpoint}/account/sessions/oauth2/notion`)
-  url.searchParams.set('project', projectId)
-  url.searchParams.set('success', `${appUrl}/auth/callback`)
-  url.searchParams.set('failure', `${appUrl}/login`)
-  return url.toString()
+  const { account } = createAnonClient()
+  const redirectUrl = await account.createOAuth2Token(
+    OAuthProvider.Notion,
+    `${appUrl}/auth/callback`,
+    `${appUrl}/login`,
+  )
+  return redirectUrl
 })
 
 /**
- * Called from the CLIENT after Appwrite's OAuth redirect.
- * Exchanges the one-time token for a real session and sets the cookie.
- * Must be called client-side (RPC) — setCookie in server fns only works
- * when the fn is called as a normal HTTP request from the browser, not
- * from a beforeLoad/loader during SSR.
+ * Exchanges the one-time OAuth token for a full session and sets the cookie.
+ * MUST use the admin client (with API key) — the anonymous client returns
+ * session.secret as empty string because it lacks the sessions.write scope.
  */
-const finalizeOAuthFn = createServerFn({ method: 'POST' })
+const exchangeOAuthSessionFn = createServerFn({ method: 'POST' })
   .inputValidator(z.object({ userId: z.string(), secret: z.string() }))
   .handler(async ({ data }) => {
-    let sessionSecret: string
-    let notionToken: string | null = null
+    const { account } = createAdminClient()
+    const session = await account.createSession(data.userId, data.secret)
 
-    // Strategy 1: try the callback URL secret directly as a session secret.
-    // Appwrite 1.9 may already provide a usable session secret in the callback URL.
-    try {
-      const { createSessionClient } = await import('#/lib/appwrite')
-      const { account: sessionAccount } = createSessionClient(data.secret)
-      await sessionAccount.get() // throws if secret is not a valid session
-      console.log('[oauth] strategy 1 (direct secret) worked')
-      sessionSecret = data.secret
-    } catch {
-      // Strategy 2: exchange the one-time token via createSession()
-      console.log('[oauth] strategy 1 failed, trying createSession()')
-      try {
-        const { account } = createAnonClient()
-        const session = await account.createSession(data.userId, data.secret)
-        console.log('[oauth] strategy 2 (createSession) worked, secret prefix:', session.secret?.slice(0, 8))
-        sessionSecret = session.secret
-        notionToken = session.providerAccessToken ?? null
-      } catch (err) {
-        console.error('[oauth] both strategies failed:', err)
-        throw err
-      }
-    }
+    // Set the httpOnly session cookie
+    const { setCookie } = await import('@tanstack/react-start/server')
+    setCookie('formlink-session', session.secret, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 30,
+    })
 
-    setSessionCookie(sessionSecret)
-
-    if (notionToken) {
+    // Store Notion access token for Phase 1 MCP — non-fatal if this fails.
+    if (session.providerAccessToken) {
       try {
         const { users } = createAdminClient()
-        await users.updatePrefs(data.userId, { notion_access_token: notionToken })
+        await users.updatePrefs(data.userId, { notion_access_token: session.providerAccessToken })
       } catch { /* non-fatal */ }
     }
 
@@ -80,54 +63,46 @@ export const Route = createFileRoute('/auth/callback')({
     secret: search.secret as string | undefined,
     userId: search.userId as string | undefined,
   }),
+
+  /**
+   * Runs during the SSR request after OAuth redirect.
+   * Delegates session exchange to a proper server function (exchangeOAuthSessionFn)
+   * so that setCookie targets the correct H3 event context.
+   */
+  beforeLoad: async ({ search }) => {
+    const { userId, secret } = search
+
+    if (!userId || !secret) {
+      throw redirect({ to: '/login' })
+    }
+
+    // Client-side navigation: skip (OAuth redirect is always a full page load).
+    if (typeof window !== 'undefined') return
+
+    try {
+      await exchangeOAuthSessionFn({ data: { userId, secret } })
+    } catch (err) {
+      console.error('[oauth] Session exchange failed:', err)
+      throw redirect({ to: '/login' })
+    }
+
+    throw redirect({ to: '/dashboard' })
+  },
+
   component: AuthCallback,
 })
 
 // ─── Component ───────────────────────────────────────────────────────────────
+// Shown briefly during client hydration before the server redirect resolves,
+// or if beforeLoad skips (client-side navigation edge case).
 
 function AuthCallback() {
-  const { secret, userId } = Route.useSearch()
-  const [error, setError] = useState<string | null>(null)
-  const ran = useRef(false)
-
-  useEffect(() => {
-    // Guard against React Strict Mode double-invocation — the one-time OAuth
-    // token would be consumed on the first call and fail on the second.
-    if (ran.current) return
-    ran.current = true
-
-    if (!secret || !userId) {
-      window.location.href = '/login'
-      return
-    }
-
-    finalizeOAuthFn({ data: { userId, secret } })
-      .then(() => {
-        // Full page reload — ensures the server sees the freshly set cookie
-        // on the /dashboard SSR request rather than relying on client routing.
-        window.location.href = '/dashboard'
-      })
-      .catch((err: unknown) => {
-        console.error('[auth/callback] finalizeOAuth failed:', err)
-        setError('Sign-in failed. Please try again.')
-      })
-  }, [])
-
   return (
     <main className="page-wrap flex min-h-[calc(100dvh-57px)] items-center justify-center px-4">
-      {error ? (
-        <div className="text-center">
-          <p className="mb-4 text-sm" style={{ color: '#f87171' }}>{error}</p>
-          <a href="/login" className="text-sm font-medium" style={{ color: 'var(--lagoon)' }}>
-            Back to login
-          </a>
-        </div>
-      ) : (
-        <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--sea-ink-soft)' }}>
-          <Loader2 size={16} className="animate-spin" />
-          Signing you in…
-        </div>
-      )}
+      <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--sea-ink-soft)' }}>
+        <Loader2 size={16} className="animate-spin" />
+        Signing you in…
+      </div>
     </main>
   )
 }
