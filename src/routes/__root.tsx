@@ -22,7 +22,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { title: 'Formlink — AI-powered conversational intake' },
       { name: 'description', content: 'Replace static forms with AI conversations that write structured data directly into Notion.' },
     ],
-    links: [{ rel: 'stylesheet', href: appCss }],
+    links: [
+      { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
+      { rel: 'stylesheet', href: appCss }
+    ],
   }),
   shellComponent: RootDocument,
 })
