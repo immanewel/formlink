@@ -51,8 +51,8 @@ export const Route = createFileRoute('/auth/callback')({
     secret: search.secret as string | undefined,
     userId: search.userId as string | undefined,
   }),
-  loader: async ({ location }) => {
-    const { secret, userId } = location.search
+  beforeLoad: async ({ search }) => {
+    const { secret, userId } = search
     if (!secret || !userId) throw redirect({ to: '/login' })
     await oauthCallbackFn({ data: { secret, userId } })
     throw redirect({ to: '/dashboard' })
