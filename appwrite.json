@@ -1,0 +1,11 @@
+{
+  "sites": [
+    {
+      "siteId": "",
+      "installCommand": "npm install",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist",
+      "framework": "tanstack-start"
+    }
+  ]
+}
