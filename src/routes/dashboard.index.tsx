@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { Plus, FileText, ArrowRight, Inbox } from 'lucide-react'
@@ -98,8 +98,9 @@ function FormCard({ form }: { form: FormWithCount }) {
       : 'bg-[rgba(23,58,64,0.08)] text-[var(--sea-ink-soft)]'
 
   return (
-    <a
-      href={`/dashboard/forms/${form.$id}`}
+    <Link
+      to="/dashboard/forms/$id"
+      params={{ id: form.$id }}
       className="island-shell feature-card block rounded-2xl p-5 no-underline transition hover:-translate-y-0.5"
     >
       <div className="mb-3 flex items-start justify-between gap-2">
@@ -127,7 +128,7 @@ function FormCard({ form }: { form: FormWithCount }) {
           {form.submissionCount}
         </span>
       </div>
-    </a>
+    </Link>
   )
 }
 

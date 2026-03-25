@@ -28,7 +28,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 })
 
 function NavigationProgress() {
-  const isLoading = useRouterState({ select: (s) => s.status === 'pending' })
+  const isLoading = useRouterState({ select: (s) => s.isLoading })
   const [visible, setVisible] = useState(false)
   const [complete, setComplete] = useState(false)
 
