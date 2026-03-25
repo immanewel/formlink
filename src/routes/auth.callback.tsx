@@ -1,5 +1,7 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
+import { useEffect, useState } from 'react'
+import { Loader2 } from 'lucide-react'
 import { z } from 'zod'
 import { createAdminClient, createAnonClient } from '#/lib/appwrite'
 
@@ -23,15 +25,20 @@ export const notionOAuthUrlFn = createServerFn({ method: 'GET' }).handler(async 
 })
 
 /**
- * Exchanges the one-time OAuth verification token for a real Appwrite session.
- * Returns the session secret — cookie is set by the caller (beforeLoad),
- * not here, so it lands in the correct SSR response context.
+ * Called from the CLIENT after Appwrite's OAuth redirect.
+ * Exchanges the one-time token for a real session and sets the cookie.
+ * Must be called client-side (RPC) — setCookie in server fns only works
+ * when the fn is called as a normal HTTP request from the browser, not
+ * from a beforeLoad/loader during SSR.
  */
-const exchangeOAuthTokenFn = createServerFn({ method: 'GET' })
+const finalizeOAuthFn = createServerFn({ method: 'POST' })
   .inputValidator(z.object({ userId: z.string(), secret: z.string() }))
   .handler(async ({ data }) => {
     const { account } = createAnonClient()
     const session = await account.createSession(data.userId, data.secret)
+
+    const { setSessionCookie } = await import('#/lib/auth')
+    setSessionCookie(session.secret)
 
     // Best-effort: store Notion token for Phase 1 MCP use
     if (session.providerAccessToken) {
@@ -41,7 +48,7 @@ const exchangeOAuthTokenFn = createServerFn({ method: 'GET' })
       } catch { /* non-fatal */ }
     }
 
-    return { sessionSecret: session.secret }
+    return { success: true as const }
   })
 
 // ─── Route ────────────────────────────────────────────────────────────────────
@@ -51,18 +58,46 @@ export const Route = createFileRoute('/auth/callback')({
     secret: search.secret as string | undefined,
     userId: search.userId as string | undefined,
   }),
-  beforeLoad: async ({ search }) => {
-    const { secret, userId } = search
-    if (!secret || !userId) throw redirect({ to: '/login' })
-
-    const { sessionSecret } = await exchangeOAuthTokenFn({ data: { userId, secret } })
-
-    // Set cookie here — in the same SSR response context as the redirect,
-    // not inside the server function where it would be in a separate HTTP context.
-    const { setSessionCookie } = await import('#/lib/auth')
-    setSessionCookie(sessionSecret)
-
-    throw redirect({ to: '/dashboard' })
-  },
-  component: () => null,
+  component: AuthCallback,
 })
+
+// ─── Component ───────────────────────────────────────────────────────────────
+
+function AuthCallback() {
+  const { secret, userId } = Route.useSearch()
+  const router = useRouter()
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!secret || !userId) {
+      router.navigate({ to: '/login' })
+      return
+    }
+
+    finalizeOAuthFn({ data: { userId, secret } })
+      .then(() => {
+        router.navigate({ to: '/dashboard' })
+      })
+      .catch(() => {
+        setError('Sign-in failed. Please try again.')
+      })
+  }, [])
+
+  return (
+    <main className="page-wrap flex min-h-[calc(100dvh-57px)] items-center justify-center px-4">
+      {error ? (
+        <div className="text-center">
+          <p className="mb-4 text-sm" style={{ color: '#f87171' }}>{error}</p>
+          <a href="/login" className="text-sm font-medium" style={{ color: 'var(--lagoon)' }}>
+            Back to login
+          </a>
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--sea-ink-soft)' }}>
+          <Loader2 size={16} className="animate-spin" />
+          Signing you in…
+        </div>
+      )}
+    </main>
+  )
+}
