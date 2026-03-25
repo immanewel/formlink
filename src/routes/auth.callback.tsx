@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
-import { createAdminClient } from '#/lib/appwrite'
+import { createAdminClient, createAnonClient } from '#/lib/appwrite'
 
 // ─── Server functions ─────────────────────────────────────────────────────────
 
@@ -25,20 +25,23 @@ export const notionOAuthUrlFn = createServerFn({ method: 'GET' }).handler(async 
 const oauthCallbackFn = createServerFn({ method: 'GET' })
   .inputValidator(z.object({ secret: z.string(), userId: z.string() }))
   .handler(async ({ data }) => {
-    // Set cookie first — if anything below fails, user is still logged in
-    const { setSessionCookie } = await import('#/lib/auth')
-    setSessionCookie(data.secret)
+    // Exchange the one-time OAuth verification token for a real session.
+    // data.secret from Appwrite's callback URL is NOT the session secret —
+    // you must call createSession() to get the actual session.secret for cookie storage.
+    const { account } = createAnonClient()
+    const session = await account.createSession(data.userId, data.secret)
 
-    // Store Notion token in user prefs — best effort, non-fatal for Phase 1
-    try {
-      const { users } = createAdminClient()
-      const sessions = await users.listSessions(data.userId)
-      const notionSession = sessions.sessions.find((s) => s.provider === 'notion')
-      if (notionSession?.providerAccessToken) {
-        await users.updatePrefs(data.userId, { notion_access_token: notionSession.providerAccessToken })
+    const { setSessionCookie } = await import('#/lib/auth')
+    setSessionCookie(session.secret)
+
+    // Store Notion token in user prefs — best effort for Phase 1
+    if (session.providerAccessToken) {
+      try {
+        const { users } = createAdminClient()
+        await users.updatePrefs(data.userId, { notion_access_token: session.providerAccessToken })
+      } catch {
+        // non-fatal
       }
-    } catch {
-      // non-fatal — user is logged in, token stored on next login attempt
     }
 
     return { success: true as const }

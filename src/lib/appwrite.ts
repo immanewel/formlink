@@ -19,6 +19,14 @@ export function createAdminClient() {
   }
 }
 
+/** Anonymous client — no auth, for public API calls like OAuth session exchange. */
+export function createAnonClient() {
+  const client = new Client()
+    .setEndpoint(process.env.APPWRITE_ENDPOINT!)
+    .setProject(process.env.APPWRITE_PROJECT_ID!)
+  return { account: new Account(client) }
+}
+
 /** Session client — uses user session token, scoped to that user. Use for auth-aware ops. */
 export function createSessionClient(sessionSecret: string) {
   const client = new Client()
