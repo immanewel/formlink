@@ -1,8 +1,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
-import { createSessionClient } from '#/lib/appwrite'
-import { setSessionCookie } from '#/lib/auth'
+import { createAdminClient } from '#/lib/appwrite'
 
 // ─── Server functions ─────────────────────────────────────────────────────────
 
@@ -15,7 +14,8 @@ export const notionOAuthUrlFn = createServerFn({ method: 'GET' }).handler(async 
   const projectId = process.env.APPWRITE_PROJECT_ID!
   const appUrl = process.env.APP_URL ?? 'http://localhost:3000'
 
-  const url = new URL(`${endpoint}/v1/account/sessions/oauth2/notion`)
+  // endpoint already includes /v1 (e.g. https://fra.cloud.appwrite.io/v1)
+  const url = new URL(`${endpoint}/account/sessions/oauth2/notion`)
   url.searchParams.set('project', projectId)
   url.searchParams.set('success', `${appUrl}/auth/callback`)
   url.searchParams.set('failure', `${appUrl}/login`)
@@ -25,15 +25,20 @@ export const notionOAuthUrlFn = createServerFn({ method: 'GET' }).handler(async 
 const oauthCallbackFn = createServerFn({ method: 'GET' })
   .inputValidator(z.object({ secret: z.string(), userId: z.string() }))
   .handler(async ({ data }) => {
-    const { account } = createSessionClient(data.secret)
+    const { users } = createAdminClient()
 
-    // Grab the Notion access token from the session — this is the user's
-    // own Notion integration token, ready for Phase 1 MCP calls.
-    const session = await account.getSession('current')
-    if (session.providerAccessToken) {
-      await account.updatePrefs({ notion_access_token: session.providerAccessToken })
+    // Use admin Users API to get the session — more reliable than account.getSession('current')
+    const sessions = await users.listSessions(data.userId)
+    const notionSession = sessions.sessions.find((s) => s.provider === 'notion')
+    const notionToken = notionSession?.providerAccessToken
+
+    // Store the Notion token in user prefs — ready for Phase 1 MCP calls
+    if (notionToken) {
+      const { account } = createAdminClient()
+      await account.updatePrefs(data.userId, { notion_access_token: notionToken })
     }
 
+    const { setSessionCookie } = await import('#/lib/auth')
     setSessionCookie(data.secret)
     return { success: true as const }
   })

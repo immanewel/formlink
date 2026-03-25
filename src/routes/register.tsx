@@ -5,10 +5,14 @@ import { useState } from 'react'
 import { Mail, Lock, UserPlus, Loader2, Eye, EyeOff } from 'lucide-react'
 import { z } from 'zod'
 import { ID, createAdminClient } from '#/lib/appwrite'
-import { getAuthUser, setSessionCookie } from '#/lib/auth'
 import { notionOAuthUrlFn } from './auth.callback'
 
-// ─── Server function ──────────────────────────────────────────────────────────
+// ─── Server functions ─────────────────────────────────────────────────────────
+
+const checkAuthFn = createServerFn().handler(async () => {
+  const { getAuthUser } = await import('#/lib/auth')
+  return getAuthUser()
+})
 
 const registerFn = createServerFn({ method: 'POST' })
   .inputValidator(z.object({
@@ -19,6 +23,7 @@ const registerFn = createServerFn({ method: 'POST' })
     const { account } = createAdminClient()
     await account.create(ID.unique(), data.email, data.password)
     const session = await account.createEmailPasswordSession(data.email, data.password)
+    const { setSessionCookie } = await import('#/lib/auth')
     setSessionCookie(session.secret)
     return { success: true as const }
   })
@@ -27,7 +32,7 @@ const registerFn = createServerFn({ method: 'POST' })
 
 export const Route = createFileRoute('/register')({
   beforeLoad: async () => {
-    const user = await getAuthUser()
+    const user = await checkAuthFn()
     if (user) throw redirect({ to: '/dashboard' })
   },
   component: RegisterPage,

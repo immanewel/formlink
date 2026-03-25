@@ -1,4 +1,4 @@
-import { Account, Client, Databases, ID, Query } from 'node-appwrite'
+import { Account, Client, Databases, ID, Query, Users } from 'node-appwrite'
 
 // Re-export node-appwrite helpers so callers don't need to import them directly
 export { ID, Query }
@@ -15,6 +15,7 @@ export function createAdminClient() {
   return {
     account: new Account(client),
     databases: new Databases(client),
+    users: new Users(client),
   }
 }
 
