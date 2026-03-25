@@ -1,9 +1,10 @@
-import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { z } from 'zod'
 import { createAdminClient, createAnonClient } from '#/lib/appwrite'
+import { setSessionCookie } from '#/lib/auth'
 
 // ─── Server functions ─────────────────────────────────────────────────────────
 
@@ -37,7 +38,6 @@ const finalizeOAuthFn = createServerFn({ method: 'POST' })
     const { account } = createAnonClient()
     const session = await account.createSession(data.userId, data.secret)
 
-    const { setSessionCookie } = await import('#/lib/auth')
     setSessionCookie(session.secret)
 
     // Best-effort: store Notion token for Phase 1 MCP use
@@ -65,20 +65,28 @@ export const Route = createFileRoute('/auth/callback')({
 
 function AuthCallback() {
   const { secret, userId } = Route.useSearch()
-  const router = useRouter()
   const [error, setError] = useState<string | null>(null)
+  const ran = useRef(false)
 
   useEffect(() => {
+    // Guard against React Strict Mode double-invocation — the one-time OAuth
+    // token would be consumed on the first call and fail on the second.
+    if (ran.current) return
+    ran.current = true
+
     if (!secret || !userId) {
-      router.navigate({ to: '/login' })
+      window.location.href = '/login'
       return
     }
 
     finalizeOAuthFn({ data: { userId, secret } })
       .then(() => {
-        router.navigate({ to: '/dashboard' })
+        // Full page reload — ensures the server sees the freshly set cookie
+        // on the /dashboard SSR request rather than relying on client routing.
+        window.location.href = '/dashboard'
       })
-      .catch(() => {
+      .catch((err: unknown) => {
+        console.error('[auth/callback] finalizeOAuth failed:', err)
         setError('Sign-in failed. Please try again.')
       })
   }, [])
