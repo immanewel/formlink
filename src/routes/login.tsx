@@ -2,7 +2,7 @@ import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Mail, Lock, LogIn, Loader2 } from 'lucide-react'
+import { Mail, Lock, LogIn, Loader2, Eye, EyeOff } from 'lucide-react'
 import { z } from 'zod'
 import { createAdminClient } from '#/lib/appwrite'
 import { clearSessionCookie, setSessionCookie, getAuthUser } from '#/lib/auth'
@@ -69,7 +69,7 @@ function LoginPage() {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <Field label="Email" type="email" value={email} onChange={setEmail} placeholder="you@example.com" required icon={<Mail size={14} />} />
-          <Field label="Password" type="password" value={password} onChange={setPassword} placeholder="••••••••" required icon={<Lock size={14} />} />
+          <Field label="Password" type="password" value={password} onChange={setPassword} placeholder="••••••••" required icon={<Lock size={14} />} showPasswordToggle />
 
           {error && (
             <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -98,11 +98,15 @@ function LoginPage() {
 }
 
 function Field({
-  label, type, value, onChange, placeholder, required, icon,
+  label, type, value, onChange, placeholder, required, icon, showPasswordToggle,
 }: {
   label: string; type: string; value: string
-  onChange: (v: string) => void; placeholder: string; required?: boolean; icon?: React.ReactNode
+  onChange: (v: string) => void; placeholder: string; required?: boolean
+  icon?: React.ReactNode; showPasswordToggle?: boolean
 }) {
+  const [visible, setVisible] = useState(false)
+  const inputType = showPasswordToggle ? (visible ? 'text' : 'password') : type
+
   return (
     <div className="flex flex-col gap-1.5">
       <label className="text-sm font-medium text-[var(--sea-ink)]">{label}</label>
@@ -113,11 +117,22 @@ function Field({
           </span>
         )}
         <input
-          type={type} value={value} onChange={(e) => onChange(e.target.value)}
+          type={inputType} value={value} onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder} required={required}
-          className="w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] py-2.5 text-sm text-[var(--sea-ink)] placeholder:text-[var(--sea-ink-soft)] outline-none transition focus:border-[rgba(50,143,151,0.5)] focus:bg-[var(--surface-strong)]"
-          style={{ paddingLeft: icon ? '2.25rem' : '1rem', paddingRight: '1rem' }}
+          className="w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] py-2.5 text-sm text-[var(--sea-ink)] placeholder:text-[var(--sea-ink-soft)] outline-none transition focus:border-[rgba(45,255,180,0.45)] focus:bg-[var(--surface-strong)]"
+          style={{ paddingLeft: icon ? '2.25rem' : '1rem', paddingRight: showPasswordToggle ? '2.5rem' : '1rem' }}
         />
+        {showPasswordToggle && (
+          <button
+            type="button"
+            onClick={() => setVisible((v) => !v)}
+            className="absolute right-3.5 transition hover:opacity-70"
+            style={{ color: 'var(--sea-ink-soft)' }}
+            aria-label={visible ? 'Hide password' : 'Show password'}
+          >
+            {visible ? <EyeOff size={15} /> : <Eye size={15} />}
+          </button>
+        )}
       </div>
     </div>
   )
