@@ -72,7 +72,14 @@ function LoginPage() {
           <Field label="Password" type="password" value={password} onChange={setPassword} placeholder="••••••••" required icon={<Lock size={14} />} showPasswordToggle />
 
           {error && (
-            <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p
+              className="rounded-lg px-3 py-2 text-sm"
+              style={{
+                border: '1px solid rgba(239,68,68,0.25)',
+                background: 'rgba(239,68,68,0.08)',
+                color: '#f87171',
+              }}
+            >
               {error}
             </p>
           )}
