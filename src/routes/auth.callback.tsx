@@ -25,21 +25,22 @@ export const notionOAuthUrlFn = createServerFn({ method: 'GET' }).handler(async 
 const oauthCallbackFn = createServerFn({ method: 'GET' })
   .inputValidator(z.object({ secret: z.string(), userId: z.string() }))
   .handler(async ({ data }) => {
-    const { users } = createAdminClient()
-
-    // Use admin Users API to get the session — more reliable than account.getSession('current')
-    const sessions = await users.listSessions(data.userId)
-    const notionSession = sessions.sessions.find((s) => s.provider === 'notion')
-    const notionToken = notionSession?.providerAccessToken
-
-    // Store the Notion token in user prefs — ready for Phase 1 MCP calls
-    if (notionToken) {
-      const { account } = createAdminClient()
-      await account.updatePrefs(data.userId, { notion_access_token: notionToken })
-    }
-
+    // Set cookie first — if anything below fails, user is still logged in
     const { setSessionCookie } = await import('#/lib/auth')
     setSessionCookie(data.secret)
+
+    // Store Notion token in user prefs — best effort, non-fatal for Phase 1
+    try {
+      const { users } = createAdminClient()
+      const sessions = await users.listSessions(data.userId)
+      const notionSession = sessions.sessions.find((s) => s.provider === 'notion')
+      if (notionSession?.providerAccessToken) {
+        await users.updatePrefs(data.userId, { notion_access_token: notionSession.providerAccessToken })
+      }
+    } catch {
+      // non-fatal — user is logged in, token stored on next login attempt
+    }
+
     return { success: true as const }
   })
 
