@@ -20,7 +20,7 @@ export const notionOAuthUrlFn = createServerFn({ method: 'GET' }).handler(async 
   // endpoint already includes /v1 (e.g. https://fra.cloud.appwrite.io/v1)
   const url = new URL(`${endpoint}/account/sessions/oauth2/notion`)
   url.searchParams.set('project', projectId)
-  url.searchParams.set('success', `${appUrl}/api/auth/callback`)
+  url.searchParams.set('success', `${appUrl}/auth/callback`)
   url.searchParams.set('failure', `${appUrl}/login`)
   return url.toString()
 })
@@ -35,16 +35,38 @@ export const notionOAuthUrlFn = createServerFn({ method: 'GET' }).handler(async 
 const finalizeOAuthFn = createServerFn({ method: 'POST' })
   .inputValidator(z.object({ userId: z.string(), secret: z.string() }))
   .handler(async ({ data }) => {
-    const { account } = createAnonClient()
-    const session = await account.createSession(data.userId, data.secret)
+    let sessionSecret: string
+    let notionToken: string | null = null
 
-    setSessionCookie(session.secret)
+    // Strategy 1: try the callback URL secret directly as a session secret.
+    // Appwrite 1.9 may already provide a usable session secret in the callback URL.
+    try {
+      const { createSessionClient } = await import('#/lib/appwrite')
+      const { account: sessionAccount } = createSessionClient(data.secret)
+      await sessionAccount.get() // throws if secret is not a valid session
+      console.log('[oauth] strategy 1 (direct secret) worked')
+      sessionSecret = data.secret
+    } catch {
+      // Strategy 2: exchange the one-time token via createSession()
+      console.log('[oauth] strategy 1 failed, trying createSession()')
+      try {
+        const { account } = createAnonClient()
+        const session = await account.createSession(data.userId, data.secret)
+        console.log('[oauth] strategy 2 (createSession) worked, secret prefix:', session.secret?.slice(0, 8))
+        sessionSecret = session.secret
+        notionToken = session.providerAccessToken ?? null
+      } catch (err) {
+        console.error('[oauth] both strategies failed:', err)
+        throw err
+      }
+    }
 
-    // Best-effort: store Notion token for Phase 1 MCP use
-    if (session.providerAccessToken) {
+    setSessionCookie(sessionSecret)
+
+    if (notionToken) {
       try {
         const { users } = createAdminClient()
-        await users.updatePrefs(data.userId, { notion_access_token: session.providerAccessToken })
+        await users.updatePrefs(data.userId, { notion_access_token: notionToken })
       } catch { /* non-fatal */ }
     }
 
