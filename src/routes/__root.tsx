@@ -1,4 +1,5 @@
-import { HeadContent, Scripts, createRootRouteWithContext } from '@tanstack/react-router'
+import { HeadContent, Scripts, createRootRouteWithContext, useRouterState } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -26,6 +27,43 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   shellComponent: RootDocument,
 })
 
+function NavigationProgress() {
+  const isLoading = useRouterState({ select: (s) => s.status === 'pending' })
+  const [visible, setVisible] = useState(false)
+  const [complete, setComplete] = useState(false)
+
+  useEffect(() => {
+    if (isLoading) {
+      setVisible(true)
+      setComplete(false)
+    } else if (visible) {
+      setComplete(true)
+      const t = setTimeout(() => setVisible(false), 450)
+      return () => clearTimeout(t)
+    }
+  }, [isLoading])
+
+  if (!visible) return null
+
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        zIndex: 99999,
+        height: '2px',
+        background: 'var(--lagoon)',
+        boxShadow: '0 0 10px rgba(45,255,180,0.55)',
+        width: complete ? '100%' : undefined,
+        opacity: complete ? 0 : 1,
+        transition: complete ? 'width 180ms ease, opacity 300ms ease 120ms' : undefined,
+        animation: complete ? 'none' : 'nav-progress 8s ease-out forwards',
+      }}
+    />
+  )
+}
+
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
@@ -35,6 +73,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="font-sans antialiased [overflow-wrap:anywhere]">
         <QueryClientProvider client={queryClient}>
+          <NavigationProgress />
           <Header />
           {children}
           <Footer />

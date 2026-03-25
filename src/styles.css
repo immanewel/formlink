@@ -264,6 +264,13 @@ pre code {
   background: var(--header-bg);
 }
 
+/* ─── Navigation progress bar ───────────────────────────────────────────── */
+
+@keyframes nav-progress {
+  from { width: 0%; }
+  to   { width: 82%; }
+}
+
 /* ─── Button lift effects ────────────────────────────────────────────────── */
 
 .btn-lift-amber {
