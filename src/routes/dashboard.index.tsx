@@ -7,7 +7,7 @@ import { DB_ID, SUBMISSIONS_COLLECTION, Query, createAdminClient, getNotionToken
 import { getAuthUser } from '#/lib/auth'
 import { getFormsByUser } from '#/lib/forms'
 import { getNotionDatabases } from '#/lib/notion'
-import { notionOAuthUrlFn } from '#/routes/auth.callback'
+import { buildNotionOAuthUrlFn } from '#/routes/notion.callback'
 import type { Form, NotionProperty } from '#/types'
 import type { NotionDatabase } from '#/lib/notion'
 
@@ -116,7 +116,7 @@ function NotionDatabasesSection({
 
   async function handleConnectNotion() {
     setNotionPending(true)
-    const url = await notionOAuthUrlFn()
+    const url = await buildNotionOAuthUrlFn()
     window.location.href = url
   }
 

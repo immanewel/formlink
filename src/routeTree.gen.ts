@@ -13,6 +13,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
+import { Route as NotionCallbackRouteImport } from './routes/notion.callback'
 import { Route as FSlugRouteImport } from './routes/f.$slug'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as DashboardFormsNewRouteImport } from './routes/dashboard.forms.new'
@@ -37,6 +38,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => DashboardRoute,
+} as any)
+const NotionCallbackRoute = NotionCallbackRouteImport.update({
+  id: '/notion/callback',
+  path: '/notion/callback',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const FSlugRoute = FSlugRouteImport.update({
   id: '/f/$slug',
@@ -65,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/f/$slug': typeof FSlugRoute
+  '/notion/callback': typeof NotionCallbackRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/forms/$id': typeof DashboardFormsIdRoute
   '/dashboard/forms/new': typeof DashboardFormsNewRoute
@@ -74,6 +81,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/f/$slug': typeof FSlugRoute
+  '/notion/callback': typeof NotionCallbackRoute
   '/dashboard': typeof DashboardIndexRoute
   '/dashboard/forms/$id': typeof DashboardFormsIdRoute
   '/dashboard/forms/new': typeof DashboardFormsNewRoute
@@ -85,6 +93,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/f/$slug': typeof FSlugRoute
+  '/notion/callback': typeof NotionCallbackRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/forms/$id': typeof DashboardFormsIdRoute
   '/dashboard/forms/new': typeof DashboardFormsNewRoute
@@ -97,6 +106,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/auth/callback'
     | '/f/$slug'
+    | '/notion/callback'
     | '/dashboard/'
     | '/dashboard/forms/$id'
     | '/dashboard/forms/new'
@@ -106,6 +116,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth/callback'
     | '/f/$slug'
+    | '/notion/callback'
     | '/dashboard'
     | '/dashboard/forms/$id'
     | '/dashboard/forms/new'
@@ -116,6 +127,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/auth/callback'
     | '/f/$slug'
+    | '/notion/callback'
     | '/dashboard/'
     | '/dashboard/forms/$id'
     | '/dashboard/forms/new'
@@ -127,6 +139,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRouteWithChildren
   AuthCallbackRoute: typeof AuthCallbackRoute
   FSlugRoute: typeof FSlugRoute
+  NotionCallbackRoute: typeof NotionCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -158,6 +171,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/'
       preLoaderRoute: typeof DashboardIndexRouteImport
       parentRoute: typeof DashboardRoute
+    }
+    '/notion/callback': {
+      id: '/notion/callback'
+      path: '/notion/callback'
+      fullPath: '/notion/callback'
+      preLoaderRoute: typeof NotionCallbackRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/f/$slug': {
       id: '/f/$slug'
@@ -212,6 +232,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRouteWithChildren,
   AuthCallbackRoute: AuthCallbackRoute,
   FSlugRoute: FSlugRoute,
+  NotionCallbackRoute: NotionCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
