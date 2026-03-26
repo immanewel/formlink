@@ -1,4 +1,4 @@
-import type { Form, Submission } from '#/types'
+import type { Form, NotionProperty, Submission } from '#/types'
 import {
   DB_ID,
   FORMS_COLLECTION,
@@ -15,13 +15,17 @@ export function isFormActive(form: Form): boolean {
 }
 
 function parseForm(doc: Record<string, unknown>): Form {
-  const raw = doc as unknown as Form
+  const raw = doc as unknown as Form & { schema?: string | NotionProperty[] | null }
   return {
     ...raw,
     field_contexts:
       typeof raw.field_contexts === 'string'
         ? JSON.parse(raw.field_contexts)
         : (raw.field_contexts ?? []),
+    schema:
+      typeof raw.schema === 'string'
+        ? JSON.parse(raw.schema)
+        : (raw.schema ?? null),
   }
 }
 

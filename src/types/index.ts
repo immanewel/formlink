@@ -13,6 +13,8 @@ export type Form = {
   description: string
   notion_database_id: string
   field_contexts: FieldContext[]
+  /** Snapshot of Notion DB schema at form creation time. Null for Phase 0 forms. */
+  schema: NotionProperty[] | null
   collect_location: boolean
   allow_file_upload: boolean
   expires_at: string | null
