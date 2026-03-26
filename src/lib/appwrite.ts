@@ -43,13 +43,14 @@ export function createSessionClient(sessionSecret: string) {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /**
- * Reads the Notion access token stored in Appwrite user preferences after OAuth.
- * Returns null if the user has not connected Notion.
+ * Reads the Notion access token from Appwrite user prefs.
+ * Written by account.updatePrefs in /notion/callback after OAuth.
+ * Returns null if the user has not connected Notion yet.
  */
 export async function getNotionToken(userId: string): Promise<string | null> {
   const { users } = createAdminClient()
   const prefs = await users.getPrefs(userId)
-  return (prefs.notion_access_token as string) ?? null
+  return (prefs.notion_access_token as string) || null
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────

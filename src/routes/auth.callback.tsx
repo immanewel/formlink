@@ -45,17 +45,6 @@ const exchangeOAuthSessionFn = createServerFn({ method: 'POST' })
       maxAge: 60 * 60 * 24 * 30,
     })
 
-    // Store Notion access token for Phase 1.
-    // account.createSession() returns providerAccessToken as empty string.
-    // users.getSession(userId, sessionId) via admin client reliably includes it.
-    try {
-      const { users } = createAdminClient()
-      const fullSession = await users.getSession(data.userId, session.$id)
-      if (fullSession.providerAccessToken) {
-        await users.updatePrefs(data.userId, { notion_access_token: fullSession.providerAccessToken })
-      }
-    } catch { /* non-fatal */ }
-
     return { success: true as const }
   })
 
