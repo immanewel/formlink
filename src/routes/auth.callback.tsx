@@ -3,7 +3,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { Loader2 } from 'lucide-react'
 import { z } from 'zod'
 
-import { createAnonClient, createAdminClient, createSessionClient, OAuthProvider } from '#/lib/appwrite'
+import { createAnonClient, createAdminClient, OAuthProvider } from '#/lib/appwrite'
 
 // ─── Server functions ─────────────────────────────────────────────────────────
 
@@ -45,14 +45,13 @@ const exchangeOAuthSessionFn = createServerFn({ method: 'POST' })
       maxAge: 60 * 60 * 24 * 30,
     })
 
-    // Store Notion access token for Phase 1 MCP.
-    // admin account.createSession() returns providerAccessToken as empty string,
-    // so fetch the full session via session client which always includes it.
+    // Store Notion access token for Phase 1.
+    // account.createSession() returns providerAccessToken as empty string.
+    // users.getSession(userId, sessionId) via admin client reliably includes it.
     try {
-      const { account: sessionAccount } = createSessionClient(session.secret)
-      const fullSession = await sessionAccount.getSession('current')
+      const { users } = createAdminClient()
+      const fullSession = await users.getSession(data.userId, session.$id)
       if (fullSession.providerAccessToken) {
-        const { users } = createAdminClient()
         await users.updatePrefs(data.userId, { notion_access_token: fullSession.providerAccessToken })
       }
     } catch { /* non-fatal */ }
