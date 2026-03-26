@@ -40,6 +40,18 @@ export function createSessionClient(sessionSecret: string) {
   }
 }
 
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+/**
+ * Reads the Notion access token stored in Appwrite user preferences after OAuth.
+ * Returns null if the user has not connected Notion.
+ */
+export async function getNotionToken(userId: string): Promise<string | null> {
+  const { users } = createAdminClient()
+  const prefs = await users.getPrefs(userId)
+  return (prefs.notion_access_token as string) ?? null
+}
+
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 export const DB_ID = process.env.APPWRITE_DATABASE_ID ?? ''
