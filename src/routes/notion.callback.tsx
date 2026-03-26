@@ -1,16 +1,15 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import { getCookie } from '@tanstack/react-start/server'
 import { Loader2 } from 'lucide-react'
 import { z } from 'zod'
-import { createSessionClient } from '#/lib/appwrite'
-import { getAuthUser, SESSION_COOKIE } from '#/lib/auth'
+import { ID, Query, createAdminClient, createAnonClient, createSessionClient } from '#/lib/appwrite'
+import { setSessionCookie } from '#/lib/auth'
 
 // ─── Server functions ─────────────────────────────────────────────────────────
 
 /**
- * Builds the Notion OAuth URL for the "Connect Notion" flow.
- * Uses Formlink's own NOTION_CLIENT_ID — separate from Appwrite auth.
+ * Builds the Notion OAuth URL.
+ * Used for BOTH sign-in and "Connect Notion" — single flow handles auth + token.
  */
 export const buildNotionOAuthUrlFn = createServerFn({ method: 'GET' }).handler(() => {
   const params = new URLSearchParams({
@@ -23,20 +22,23 @@ export const buildNotionOAuthUrlFn = createServerFn({ method: 'GET' }).handler((
 })
 
 /**
- * Exchanges a Notion OAuth code for an access token and stores it
- * in Appwrite account prefs, scoped to the logged-in user.
+ * Handles the Notion OAuth callback for both new and returning users.
+ * 1. Exchanges code for Notion access token
+ * 2. Gets Notion user info (email + name)
+ * 3. Finds or creates Appwrite account
+ * 4. Creates session via users.createToken (no password required)
+ * 5. Sets session cookie
+ * 6. Stores Notion token in user prefs
  */
-const exchangeNotionCodeFn = createServerFn({ method: 'POST' })
+const handleNotionCallbackFn = createServerFn({ method: 'POST' })
   .inputValidator(z.object({ code: z.string() }))
   .handler(async ({ data }) => {
-    const user = await getAuthUser()
-    if (!user) throw new Error('NOT_AUTHENTICATED')
-
+    // 1. Exchange code for Notion access token
     const credentials = Buffer.from(
       `${process.env.NOTION_CLIENT_ID}:${process.env.NOTION_CLIENT_SECRET}`,
     ).toString('base64')
 
-    const res = await fetch('https://api.notion.com/v1/oauth/token', {
+    const tokenRes = await fetch('https://api.notion.com/v1/oauth/token', {
       method: 'POST',
       headers: {
         Authorization: `Basic ${credentials}`,
@@ -49,19 +51,52 @@ const exchangeNotionCodeFn = createServerFn({ method: 'POST' })
       }),
     })
 
-    if (!res.ok) {
-      const body = await res.text()
+    if (!tokenRes.ok) {
+      const body = await tokenRes.text()
       throw new Error(`NOTION_TOKEN_EXCHANGE_FAILED: ${body}`)
     }
 
-    const json = await res.json()
-    const accessToken = json.access_token as string | undefined
+    const tokenJson = await tokenRes.json()
+    const accessToken = tokenJson.access_token as string | undefined
     if (!accessToken) throw new Error('NO_ACCESS_TOKEN')
 
-    // Store via account.updatePrefs — merges with existing prefs, scoped to user
-    const sessionSecret = getCookie(SESSION_COOKIE)!
-    const { account } = createSessionClient(sessionSecret)
-    await account.updatePrefs({ notion_access_token: accessToken })
+    // 2. Get Notion user info
+    const meRes = await fetch('https://api.notion.com/v1/users/me', {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Notion-Version': '2022-06-28',
+      },
+    })
+
+    if (!meRes.ok) throw new Error('NOTION_USER_FETCH_FAILED')
+
+    const meJson = await meRes.json()
+    const email: string = meJson.person?.email ?? `notion_${meJson.id}@formlink.internal`
+    const name: string = meJson.name ?? 'Notion User'
+
+    // 3. Find or create Appwrite account
+    const { users } = createAdminClient()
+    let userId: string
+
+    const list = await users.list([Query.equal('email', [email])])
+    if (list.users.length > 0) {
+      userId = list.users[0].$id
+    } else {
+      const newUser = await users.create(ID.unique(), email, undefined, undefined, name)
+      userId = newUser.$id
+    }
+
+    // 4. Create session via short-lived token (no password needed)
+    const token = await users.createToken(userId)
+    const { account } = createAnonClient()
+    const session = await account.createSession(userId, token.secret)
+
+    // 5. Set session cookie
+    setSessionCookie(session.secret)
+
+    // 6. Store Notion token in user prefs
+    const { account: userAccount } = createSessionClient(session.secret)
+    await userAccount.updatePrefs({ notion_access_token: accessToken })
   })
 
 // ─── Route ───────────────────────────────────────────────────────────────────
@@ -77,14 +112,14 @@ export const Route = createFileRoute('/notion/callback')({
     if (typeof window !== 'undefined') return
 
     if (search.error || !search.code) {
-      throw redirect({ to: '/dashboard' })
+      throw redirect({ to: '/' })
     }
 
     try {
-      await exchangeNotionCodeFn({ data: { code: search.code } })
+      await handleNotionCallbackFn({ data: { code: search.code } })
     } catch (err) {
-      console.error('[notion-oauth] token exchange failed:', err)
-      throw redirect({ to: '/dashboard' })
+      console.error('[notion-oauth] callback failed:', err)
+      throw redirect({ to: '/' })
     }
 
     throw redirect({ to: '/dashboard' })

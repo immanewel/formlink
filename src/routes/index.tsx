@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ArrowRight, LayoutDashboard, MessageSquare, Link2, Database, Sparkles, Zap, GitBranch, ShieldCheck, Layers, Code2, Server, Brain, BookOpen, CreditCard, Loader2 } from 'lucide-react'
 import { currentUserQueryOptions } from '#/components/Header'
-import { notionOAuthUrlFn } from '#/routes/auth.callback'
+import { buildNotionOAuthUrlFn } from '#/routes/notion.callback'
 
 export const Route = createFileRoute('/')({ component: Landing })
 
@@ -13,7 +13,7 @@ function Landing() {
 
   async function handleGetStarted() {
     setNotionPending(true)
-    const url = await notionOAuthUrlFn()
+    const url = await buildNotionOAuthUrlFn()
     window.location.href = url
   }
 

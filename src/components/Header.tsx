@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Home, LayoutDashboard, LogOut, Loader2 } from 'lucide-react'
 import { getSessionFn, logoutFn } from '#/routes/dashboard'
-import { notionOAuthUrlFn } from '#/routes/auth.callback'
+import { buildNotionOAuthUrlFn } from '#/routes/notion.callback'
 import ThemeToggle from './ThemeToggle'
 
 export const currentUserQueryOptions = {
@@ -21,7 +21,7 @@ export default function Header() {
 
   async function handleNotionSignIn() {
     setNotionPending(true)
-    const url = await notionOAuthUrlFn()
+    const url = await buildNotionOAuthUrlFn()
     window.location.href = url
   }
 
