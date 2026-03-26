@@ -24,6 +24,33 @@ export type ClaudeResponse = {
  * Claude discovers Notion MCP tools dynamically — no manual tool schemas needed.
  * Requires NOTION_MCP_URL to point to a deployed Notion MCP HTTP server.
  */
+/**
+ * Sends a plain Claude call without MCP tools.
+ * Used for the creator conversational form setup flow.
+ */
+export async function callClaudeSimple(
+  systemPrompt: string,
+  history: ChatMessage[],
+  message: string,
+): Promise<string> {
+  const messages = [
+    ...history.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
+    { role: 'user' as const, content: message },
+  ]
+
+  const response = await anthropic.messages.create({
+    model: process.env.CLAUDE_MODEL ?? 'claude-sonnet-4-5',
+    max_tokens: 1024,
+    system: systemPrompt,
+    messages,
+  })
+
+  const textBlock = response.content.find((b) => b.type === 'text') as
+    | { type: 'text'; text: string }
+    | undefined
+  return textBlock?.text ?? ''
+}
+
 export async function callClaude(
   form: Form,
   history: ChatMessage[],
