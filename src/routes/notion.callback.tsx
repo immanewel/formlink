@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { Loader2 } from 'lucide-react'
 import { z } from 'zod'
-import { ID, Query, createAdminClient, createAnonClient, createSessionClient } from '#/lib/appwrite'
+import { ID, Query, createAdminClient, createSessionClient } from '#/lib/appwrite'
 import { setSessionCookie } from '#/lib/auth'
 
 // ─── Server functions ─────────────────────────────────────────────────────────
@@ -60,19 +60,13 @@ const handleNotionCallbackFn = createServerFn({ method: 'POST' })
     const accessToken = tokenJson.access_token as string | undefined
     if (!accessToken) throw new Error('NO_ACCESS_TOKEN')
 
-    // 2. Get Notion user info
-    const meRes = await fetch('https://api.notion.com/v1/users/me', {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Notion-Version': '2022-06-28',
-      },
-    })
+    // 2. Extract user info from token response (owner.user = the human who authorized)
+    const ownerUser = tokenJson.owner?.user
+    const notionUserId: string = ownerUser?.id ?? tokenJson.bot_id ?? 'unknown'
+    const email: string =
+      ownerUser?.person?.email ?? `notion_${notionUserId}@formlink.internal`
+    const name: string = ownerUser?.name ?? 'Notion User'
 
-    if (!meRes.ok) throw new Error('NOTION_USER_FETCH_FAILED')
-
-    const meJson = await meRes.json()
-    const email: string = meJson.person?.email ?? `notion_${meJson.id}@formlink.internal`
-    const name: string = meJson.name ?? 'Notion User'
 
     // 3. Find or create Appwrite account
     const { users } = createAdminClient()
@@ -86,9 +80,12 @@ const handleNotionCallbackFn = createServerFn({ method: 'POST' })
       userId = newUser.$id
     }
 
+    // Mark email as verified — identity confirmed via Notion OAuth
+    await users.updateEmailVerification(userId, true)
+
     // 4. Create session via short-lived token (no password needed)
     const token = await users.createToken(userId)
-    const { account } = createAnonClient()
+    const { account } = createAdminClient()
     const session = await account.createSession(userId, token.secret)
 
     // 5. Set session cookie
@@ -118,8 +115,9 @@ export const Route = createFileRoute('/notion/callback')({
     try {
       await handleNotionCallbackFn({ data: { code: search.code } })
     } catch (err) {
-      console.error('[notion-oauth] callback failed:', err)
-      throw redirect({ to: '/' })
+      const msg = err instanceof Error ? err.message : String(err)
+      console.error('[notion-oauth] callback failed:', msg, err)
+      throw redirect({ to: `/?oauth_error=${encodeURIComponent(msg)}` })
     }
 
     throw redirect({ to: '/dashboard' })
