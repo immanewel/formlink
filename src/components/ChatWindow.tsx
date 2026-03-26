@@ -8,14 +8,21 @@ type Props = {
   isLoading: boolean
   isComplete: boolean
   onSend: (message: string) => void
+  /** Override the welcome greeting. Defaults to the intake greeting if omitted. */
+  greeting?: string
+  /** Extra class names applied to the root container (e.g. to override height). */
+  className?: string
 }
 
-export default function ChatWindow({ form, history, isLoading, isComplete, onSend }: Props) {
+export default function ChatWindow({ form, history, isLoading, isComplete, onSend, greeting, className }: Props) {
   const [input, setInput] = useState('')
   const [inputFocused, setInputFocused] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const isWelcome = history.length === 0 && !isLoading
+
+  const resolvedGreeting =
+    greeting ?? `Hi! I'm here to help with "${form.name}". Let's get started — what's your full name?`
 
   useEffect(() => {
     if (isWelcome) return
@@ -49,10 +56,11 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
     }
   }
 
-  const greeting = `Hi! I'm here to help with "${form.name}". Let's get started — what's your full name?`
-
   return (
-    <div className="flex h-[calc(100dvh-57px)] flex-col" style={{ background: 'var(--bg-base)' }}>
+    <div
+      className={`flex h-[calc(100dvh-57px)] flex-col${className ? ` ${className}` : ''}`}
+      style={{ background: 'var(--bg-base)' }}
+    >
 
       {/* ── Welcome ─────────────────────────────────────────────────────────── */}
       {isWelcome && (
@@ -118,7 +126,7 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
                 </p>
               )}
 
-              {/* Greeting card — breathes below the description */}
+              {/* Greeting card */}
               <div
                 className="rise-in mt-10 rounded-xl p-5"
                 style={{
@@ -139,7 +147,7 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
                   </span>
                 </div>
                 <p className="text-sm leading-relaxed" style={{ color: 'var(--sea-ink)' }}>
-                  {greeting}
+                  {resolvedGreeting}
                 </p>
               </div>
 
@@ -222,7 +230,7 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
           <div className="flex-1 overflow-y-auto px-4 py-8 sm:px-6">
             <div className="mx-auto flex max-w-lg flex-col gap-4">
 
-              <AiBubble text={greeting} />
+              <AiBubble text={resolvedGreeting} />
 
               {history.map((msg, i) =>
                 msg.role === 'assistant'
