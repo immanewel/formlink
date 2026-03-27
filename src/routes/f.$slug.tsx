@@ -51,9 +51,16 @@ const submitTurnFn = createServerFn({ method: 'POST' })
 
     // Claude called notion_create_page via MCP — data is now in Notion
     if (reply.mcpToolResult) {
-      const resultContent = (reply.mcpToolResult.content as { type: string; text: string }[] | undefined) ?? []
+      const resultContent = (reply.mcpToolResult.content as { type: string; text: string; isError?: boolean }[] | undefined) ?? []
+      const errorBlock = resultContent.find((b) => b.isError)
+      if (errorBlock) {
+        console.error('[submitTurnFn] Notion write failed:', errorBlock.text)
+        throw new Error('NOTION_WRITE_FAILED')
+      }
+
       const notionPageUrl = resultContent.find((b) => b.type === 'text')?.text ?? ''
 
+      // Only save to Appwrite if Notion write succeeded
       const { databases } = createAdminClient()
       await databases.createDocument(DB_ID, SUBMISSIONS_COLLECTION, ID.unique(), {
         form_id: form.$id,
