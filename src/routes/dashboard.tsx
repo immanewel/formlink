@@ -33,10 +33,6 @@ function DashboardLayout() {
     <div className="page-wrap px-4 py-10">
       <div className="mb-8">
         <p className="island-kicker mb-1">Creator dashboard</p>
-        <p className="text-sm text-[var(--sea-ink-soft)]">
-          Signed in as{' '}
-          <span className="font-medium text-[var(--sea-ink)]">{user.email}</span>
-        </p>
       </div>
 
       <Outlet />
