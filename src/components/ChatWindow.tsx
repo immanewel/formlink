@@ -12,9 +12,14 @@ type Props = {
   greeting?: string
   /** Extra class names applied to the root container (e.g. to override height). */
   className?: string
+  /**
+   * Compact mode — hides the hero title/description in the welcome state.
+   * Use for creator setup where the surrounding page already provides context.
+   */
+  compact?: boolean
 }
 
-export default function ChatWindow({ form, history, isLoading, isComplete, onSend, greeting, className }: Props) {
+export default function ChatWindow({ form, history, isLoading, isComplete, onSend, greeting, className, compact }: Props) {
   const [input, setInput] = useState('')
   const [inputFocused, setInputFocused] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -89,28 +94,32 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
           />
 
           {/* ── TOP — identity + greeting ───────────────────────────────────── */}
-          <div className="relative z-10 px-6 pt-10 sm:pt-14">
+          <div className={`relative z-10 px-6 ${compact ? 'pt-8' : 'pt-10 sm:pt-14'}`}>
             <div className="mx-auto max-w-lg">
 
-              <p className="island-kicker rise-in mb-5 flex items-center gap-1.5" style={{ animationDelay: '0ms' }}>
-                <MessageSquare size={11} />
-                Intake
-              </p>
+              {!compact && (
+                <p className="island-kicker rise-in mb-5 flex items-center gap-1.5" style={{ animationDelay: '0ms' }}>
+                  <MessageSquare size={11} />
+                  Intake
+                </p>
+              )}
 
-              <h1
-                className="rise-in whitespace-nowrap leading-tight tracking-tight"
-                style={{
-                  fontFamily: 'Syne, sans-serif',
-                  fontWeight: 800,
-                  fontSize: 'clamp(1.8rem, 5vw, 2.6rem)',
-                  color: 'var(--sea-ink)',
-                  animationDelay: '70ms',
-                }}
-              >
-                {form.name}
-              </h1>
+              {!compact && (
+                <h1
+                  className="rise-in whitespace-nowrap leading-tight tracking-tight"
+                  style={{
+                    fontFamily: 'Syne, sans-serif',
+                    fontWeight: 800,
+                    fontSize: 'clamp(1.8rem, 5vw, 2.6rem)',
+                    color: 'var(--sea-ink)',
+                    animationDelay: '70ms',
+                  }}
+                >
+                  {form.name}
+                </h1>
+              )}
 
-              {form.description && (
+              {!compact && form.description && (
                 <p
                   className="rise-in mt-7 text-base leading-relaxed"
                   style={{
@@ -128,8 +137,9 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
 
               {/* Greeting card */}
               <div
-                className="rise-in mt-10 rounded-xl p-5"
+                className="rise-in rounded-xl p-5"
                 style={{
+                  marginTop: compact ? 0 : '2.5rem',
                   borderTop: '1px solid rgba(45,255,180,0.18)',
                   borderRight: '1px solid rgba(45,255,180,0.18)',
                   borderBottom: '1px solid rgba(45,255,180,0.18)',

@@ -3,7 +3,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { z } from 'zod'
-import { CheckCircle2, Loader2, Tag, ArrowLeft, Pencil } from 'lucide-react'
+import { CheckCircle2, Loader2, ArrowLeft, Pencil, Database, Sparkles, Tag, ExternalLink } from 'lucide-react'
 import { DB_ID, ID, FORMS_COLLECTION, createAdminClient, getNotionToken } from '#/lib/appwrite'
 import { getAuthUser } from '#/lib/auth'
 import { getNotionSchema } from '#/lib/notion'
@@ -164,28 +164,31 @@ function NewFormPage() {
   // Guard: no DB selected
   if (!dbId || !dbName) {
     return (
-      <div className="mx-auto max-w-lg pt-8 text-center">
-        <p className="mb-4 text-sm text-[var(--sea-ink-soft)]">
-          No Notion database selected. Please choose one from your dashboard.
-        </p>
-        <Link
-          to="/dashboard"
-          className="inline-flex items-center gap-2 text-sm font-medium no-underline"
-          style={{ color: 'var(--lagoon)' }}
-        >
-          <ArrowLeft size={14} />
-          Back to dashboard
-        </Link>
+      <div className="flex min-h-[calc(100dvh-57px)] items-center justify-center px-4">
+        <div className="island-shell mx-auto w-full max-w-sm rounded-2xl p-10 text-center">
+          <Database size={24} className="mx-auto mb-4" style={{ color: 'var(--lagoon)', opacity: 0.4 }} />
+          <p className="mb-1 text-sm font-semibold text-[var(--sea-ink)]">No database selected</p>
+          <p className="mb-6 text-xs text-[var(--sea-ink-soft)]">
+            Choose a Notion database from your dashboard to get started.
+          </p>
+          <Link
+            to="/dashboard"
+            className="inline-flex items-center gap-2 text-xs font-semibold no-underline transition hover:opacity-80"
+            style={{ color: 'var(--lagoon)' }}
+          >
+            <ArrowLeft size={13} />
+            Back to dashboard
+          </Link>
+        </div>
       </div>
     )
   }
 
-  // Mock form object for ChatWindow display
   const mockForm: Form = {
     $id: '',
     user_id: '',
     slug: '',
-    name: `Setting up: ${dbName}`,
+    name: dbName,
     description: `I'll help you configure an AI-powered intake form for this Notion database.`,
     notion_database_id: dbId,
     field_contexts: [],
@@ -206,16 +209,11 @@ function NewFormPage() {
 
     try {
       const result = await createFormFromConversationFn({
-        data: {
-          notion_database_id: dbId,
-          dbName,
-          history,
-          message,
-        },
+        data: { notion_database_id: dbId, dbName, history, message },
       })
 
       if (result.type === 'complete') {
-        setHistory((h) => [...h, { role: 'assistant', content: 'Your form is ready! Review and publish it using the panel on the right.' }])
+        setHistory((h) => [...h, { role: 'assistant', content: 'Your form is ready! Review the configuration on the right and publish when you\'re happy.' }])
         setPreviewData(result.formData)
         setEditableSlug(result.formData.slug)
       } else {
@@ -250,7 +248,7 @@ function NewFormPage() {
       const msg = err instanceof Error ? err.message : ''
       setPublishError(
         msg.includes('SLUG_TAKEN')
-          ? 'This slug is already taken. Edit it above and try again.'
+          ? 'This slug is already taken — edit it and try again.'
           : 'Failed to publish. Please try again.',
       )
     } finally {
@@ -258,114 +256,285 @@ function NewFormPage() {
     }
   }
 
+  const step = !history.length ? 0 : previewData ? 2 : 1
+
   return (
-    <div className="flex h-[calc(100dvh-57px)] gap-0 overflow-hidden">
+    <div className="flex h-[calc(100dvh-57px)] flex-col overflow-hidden">
 
-      {/* ── Chat panel ──────────────────────────────────────────────────────── */}
-      <div className="min-w-0 flex-1">
-        <ChatWindow
-          form={mockForm}
-          history={history}
-          isLoading={isLoading}
-          isComplete={!!previewData}
-          onSend={handleSend}
-          greeting={creatorGreeting}
-          className="h-full"
-        />
-      </div>
-
-      {/* ── Preview panel (desktop only) ────────────────────────────────────── */}
+      {/* ── Context bar ─────────────────────────────────────────────────────── */}
       <div
-        className="hidden w-80 flex-shrink-0 overflow-y-auto lg:flex lg:flex-col"
-        style={{ borderLeft: '1px solid var(--line)', background: 'var(--surface)' }}
+        className="flex flex-shrink-0 items-center gap-4 px-5 py-3"
+        style={{ borderBottom: '1px solid var(--line)', background: 'var(--header-bg)', backdropFilter: 'blur(12px)' }}
       >
-        {!previewData ? (
-          <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
-            <div
-              className="mb-4 flex h-10 w-10 items-center justify-center rounded-full"
-              style={{ background: 'var(--surface-strong)', border: '1px solid var(--line)' }}
-            >
-              <Tag size={16} style={{ color: 'var(--lagoon)', opacity: 0.6 }} />
-            </div>
-            <p className="mb-1 text-sm font-medium text-[var(--sea-ink)]">Form preview</p>
-            <p className="text-xs text-[var(--sea-ink-soft)]">
-              Your form configuration will appear here once the AI has gathered enough context.
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-5 p-6">
-            <div>
-              <p className="island-kicker mb-3">Form ready</p>
-              <h2 className="mb-1 text-base font-semibold text-[var(--sea-ink)]">{previewData.name}</h2>
-              {previewData.description && (
-                <p className="text-xs text-[var(--sea-ink-soft)]">{previewData.description}</p>
-              )}
-            </div>
+        <Link
+          to="/dashboard"
+          className="flex items-center gap-1.5 no-underline transition hover:opacity-70"
+          style={{ fontFamily: 'DM Mono, monospace', fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--sea-ink-soft)' }}
+        >
+          <ArrowLeft size={12} />
+          Dashboard
+        </Link>
 
-            {/* Editable slug */}
-            <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--sea-ink)]">
-                <Pencil size={11} style={{ color: 'var(--lagoon)', opacity: 0.7 }} />
-                Slug
-              </label>
+        <div style={{ width: '1px', height: '14px', background: 'var(--line)' }} />
+
+        {/* DB chip */}
+        <div
+          className="flex items-center gap-2 rounded-lg px-2.5 py-1"
+          style={{ border: '1px solid var(--chip-line)', background: 'var(--chip-bg)' }}
+        >
+          <Database size={11} style={{ color: 'var(--lagoon)', opacity: 0.7 }} />
+          <span style={{ fontFamily: 'DM Mono, monospace', fontSize: '11px', letterSpacing: '0.06em', color: 'var(--sea-ink)' }}>
+            {dbName}
+          </span>
+        </div>
+
+        {/* Step dots */}
+        <div className="ml-auto flex items-center gap-2">
+          {['Describe', 'Configure', 'Publish'].map((label, i) => (
+            <div key={label} className="flex items-center gap-1.5">
               <div
-                className="flex items-center rounded-xl"
-                style={{ border: '1px solid var(--line)', background: 'var(--surface-strong)', overflow: 'hidden' }}
-              >
-                <span className="px-3 py-2 text-xs text-[var(--sea-ink-soft)]">/f/</span>
-                <input
-                  type="text"
-                  value={editableSlug}
-                  onChange={(e) => setEditableSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
-                  className="flex-1 bg-transparent px-1 py-2 text-xs text-[var(--sea-ink)] outline-none"
-                />
-              </div>
-            </div>
-
-            {/* Field contexts */}
-            {previewData.field_contexts.length > 0 && (
-              <div>
-                <p className="mb-2 text-xs font-medium text-[var(--sea-ink)]">Field contexts</p>
-                <div className="flex flex-col gap-2">
-                  {previewData.field_contexts.map((fc) => (
-                    <div key={fc.notion_property} className="rounded-lg p-2.5" style={{ background: 'var(--surface)', border: '1px solid var(--line)' }}>
-                      <p className="mb-0.5 text-[11px] font-medium text-[var(--sea-ink)]">{fc.notion_property}</p>
-                      <p className="text-[11px] text-[var(--sea-ink-soft)]">{fc.intent}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {publishError && (
-              <p
-                className="rounded-lg px-3 py-2 text-xs"
+                className="flex h-5 w-5 items-center justify-center rounded-full transition-all duration-300"
                 style={{
-                  border: '1px solid rgba(239,68,68,0.25)',
-                  background: 'rgba(239,68,68,0.08)',
-                  color: '#f87171',
+                  background: i <= step ? 'var(--lagoon)' : 'var(--surface-strong)',
+                  border: `1px solid ${i <= step ? 'var(--lagoon)' : 'var(--line)'}`,
                 }}
               >
-                {publishError}
-              </p>
-            )}
+                <span style={{ fontFamily: 'DM Mono, monospace', fontSize: '9px', color: i <= step ? 'var(--palm-text)' : 'var(--sea-ink-soft)', fontWeight: 700 }}>
+                  {i + 1}
+                </span>
+              </div>
+              <span
+                className="hidden sm:block"
+                style={{ fontFamily: 'DM Mono, monospace', fontSize: '10px', letterSpacing: '0.08em', textTransform: 'uppercase', color: i <= step ? 'var(--sea-ink)' : 'var(--sea-ink-soft)', transition: 'color 300ms' }}
+              >
+                {label}
+              </span>
+              {i < 2 && <div style={{ width: '16px', height: '1px', background: i < step ? 'var(--lagoon)' : 'var(--line)', transition: 'background 300ms' }} />}
+            </div>
+          ))}
+        </div>
+      </div>
 
-            <button
-              onClick={handlePublish}
-              disabled={isPublishing || !editableSlug}
-              className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:opacity-90 disabled:opacity-50"
-              style={{ background: 'var(--palm)', color: 'var(--palm-text)' }}
-            >
-              {isPublishing ? (
-                <><Loader2 size={14} className="animate-spin" /> Publishing…</>
-              ) : (
-                <><CheckCircle2 size={14} /> Publish Form</>
-              )}
-            </button>
+      {/* ── Panels ──────────────────────────────────────────────────────────── */}
+      <div className="flex min-h-0 flex-1">
+
+        {/* Chat panel */}
+        <div className="min-w-0 flex-1">
+          <ChatWindow
+            form={mockForm}
+            history={history}
+            isLoading={isLoading}
+            isComplete={!!previewData}
+            onSend={handleSend}
+            greeting={creatorGreeting}
+            compact
+            className="h-full"
+          />
+        </div>
+
+        {/* Preview panel */}
+        <div
+          className="hidden w-96 flex-shrink-0 overflow-y-auto lg:flex lg:flex-col"
+          style={{ borderLeft: '1px solid var(--line)', background: 'var(--surface)' }}
+        >
+          {!previewData ? (
+            <EmptyPreview />
+          ) : (
+            <ReadyPreview
+              previewData={previewData}
+              editableSlug={editableSlug}
+              setEditableSlug={setEditableSlug}
+              publishError={publishError}
+              isPublishing={isPublishing}
+              onPublish={handlePublish}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Empty preview state ──────────────────────────────────────────────────────
+
+function EmptyPreview() {
+  return (
+    <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden p-10 text-center">
+      {/* Ambient glow */}
+      <div
+        className="pointer-events-none absolute"
+        style={{
+          top: '20%', left: '50%', transform: 'translateX(-50%)',
+          width: '280px', height: '280px',
+          borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(45,255,180,0.06), transparent 65%)',
+          filter: 'blur(4px)',
+        }}
+      />
+
+      {/* Animated field chips */}
+      <div className="relative mb-8 h-24 w-full">
+        {[
+          { label: 'Name', left: '12%', top: '10%', delay: '0ms' },
+          { label: 'Email', left: '58%', top: '0%', delay: '180ms' },
+          { label: 'Budget', left: '30%', top: '55%', delay: '360ms' },
+          { label: 'Timeline', left: '62%', top: '52%', delay: '540ms' },
+        ].map(({ label, left, top, delay }) => (
+          <div
+            key={label}
+            className="absolute flex items-center gap-1.5 rounded-full px-3 py-1"
+            style={{
+              left, top, border: '1px solid var(--chip-line)',
+              background: 'var(--chip-bg)',
+              backdropFilter: 'blur(6px)',
+              animation: `glow-pulse 3s ${delay} infinite`,
+            }}
+          >
+            <div className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--lagoon)', opacity: 0.6 }} />
+            <span style={{ fontFamily: 'DM Mono, monospace', fontSize: '10px', color: 'var(--sea-ink-soft)', letterSpacing: '0.06em' }}>
+              {label}
+            </span>
           </div>
+        ))}
+      </div>
+
+      <div
+        className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl"
+        style={{ background: 'var(--surface-strong)', border: '1px solid var(--line)' }}
+      >
+        <Sparkles size={15} style={{ color: 'var(--lagoon)', opacity: 0.7 }} />
+      </div>
+      <p className="mb-2 text-sm font-semibold text-[var(--sea-ink)]">Form preview</p>
+      <p className="max-w-[200px] text-xs leading-relaxed text-[var(--sea-ink-soft)]">
+        Your form configuration will appear here once the AI has gathered enough context.
+      </p>
+    </div>
+  )
+}
+
+// ─── Ready preview state ──────────────────────────────────────────────────────
+
+function ReadyPreview({
+  previewData,
+  editableSlug,
+  setEditableSlug,
+  publishError,
+  isPublishing,
+  onPublish,
+}: {
+  previewData: FormReadyPayload & { schema: NotionProperty[] }
+  editableSlug: string
+  setEditableSlug: (v: string) => void
+  publishError: string | null
+  isPublishing: boolean
+  onPublish: () => void
+}) {
+  return (
+    <div className="flex flex-col gap-0 p-5">
+
+      {/* Header */}
+      <div
+        className="rise-in mb-5 rounded-xl p-4"
+        style={{
+          border: '1px solid rgba(45,255,180,0.2)',
+          background: 'rgba(45,255,180,0.04)',
+          boxShadow: '0 1px 0 rgba(45,255,180,0.06) inset',
+        }}
+      >
+        <p className="island-kicker mb-2 flex items-center gap-1.5">
+          <CheckCircle2 size={10} />
+          Form ready
+        </p>
+        <h2 className="mb-1 text-sm font-bold text-[var(--sea-ink)]">{previewData.name}</h2>
+        {previewData.description && (
+          <p
+            className="text-xs leading-relaxed"
+            style={{ fontFamily: 'Fraunces, Georgia, serif', fontStyle: 'italic', color: 'var(--sea-ink-soft)' }}
+          >
+            {previewData.description}
+          </p>
         )}
       </div>
 
+      {/* Slug editor */}
+      <div className="rise-in mb-4" style={{ animationDelay: '60ms' }}>
+        <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[var(--sea-ink)]">
+          <Pencil size={10} style={{ color: 'var(--lagoon)', opacity: 0.7 }} />
+          Public URL
+        </label>
+        <div
+          className="flex items-center overflow-hidden rounded-xl transition-all focus-within:ring-1"
+          style={{
+            border: '1px solid var(--line)',
+            background: 'var(--surface-strong)',
+            '--tw-ring-color': 'rgba(45,255,180,0.3)',
+          } as React.CSSProperties}
+        >
+          <span className="flex-shrink-0 border-r px-3 py-2 text-xs text-[var(--sea-ink-soft)]" style={{ borderColor: 'var(--line)' }}>
+            /f/
+          </span>
+          <input
+            type="text"
+            value={editableSlug}
+            onChange={(e) => setEditableSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
+            className="flex-1 bg-transparent px-3 py-2 text-xs text-[var(--sea-ink)] outline-none"
+          />
+          <ExternalLink size={11} className="mr-3 flex-shrink-0 opacity-30" style={{ color: 'var(--sea-ink-soft)' }} />
+        </div>
+      </div>
+
+      {/* Field contexts */}
+      {previewData.field_contexts.length > 0 && (
+        <div className="rise-in mb-5" style={{ animationDelay: '120ms' }}>
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--sea-ink)]">
+            <Tag size={10} style={{ color: 'var(--lagoon)', opacity: 0.7 }} />
+            Field contexts
+          </p>
+          <div className="flex flex-col gap-1.5">
+            {previewData.field_contexts.map((fc, i) => (
+              <div
+                key={fc.notion_property}
+                className="rise-in rounded-lg px-3 py-2.5"
+                style={{
+                  background: 'var(--surface)',
+                  border: '1px solid var(--line)',
+                  animationDelay: `${140 + i * 40}ms`,
+                }}
+              >
+                <div className="mb-0.5 flex items-center gap-1.5">
+                  <div className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--lagoon)', opacity: 0.6 }} />
+                  <p className="text-[11px] font-semibold text-[var(--sea-ink)]">{fc.notion_property}</p>
+                </div>
+                <p className="pl-3 text-[11px] leading-relaxed text-[var(--sea-ink-soft)]">{fc.intent}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Error */}
+      {publishError && (
+        <div
+          className="rise-in mb-4 rounded-lg px-3 py-2.5 text-xs"
+          style={{ border: '1px solid rgba(239,68,68,0.25)', background: 'rgba(239,68,68,0.07)', color: '#f87171' }}
+        >
+          {publishError}
+        </div>
+      )}
+
+      {/* Publish */}
+      <button
+        onClick={onPublish}
+        disabled={isPublishing || !editableSlug}
+        className="btn-lift-amber rise-in flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50"
+        style={{ background: 'var(--palm)', color: 'var(--palm-text)', animationDelay: '200ms' }}
+      >
+        {isPublishing ? (
+          <><Loader2 size={14} className="animate-spin" /> Publishing…</>
+        ) : (
+          <><CheckCircle2 size={14} /> Publish Form</>
+        )}
+      </button>
     </div>
   )
 }
