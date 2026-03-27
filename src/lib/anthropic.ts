@@ -1,6 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
 import type { ChatMessage, Form } from '#/types'
-import { DEMO_SCHEMA } from '#/types'
 import { buildSystemPrompt } from './prompts'
 
 const anthropic = new Anthropic({
@@ -57,7 +56,7 @@ export async function callClaude(
   message: string,
   mcpConfig: MCPConfig,
 ): Promise<ClaudeResponse> {
-  const systemPrompt = buildSystemPrompt(form, DEMO_SCHEMA)
+  const systemPrompt = buildSystemPrompt(form, form.schema ?? [])
 
   const messages = [
     ...history.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
