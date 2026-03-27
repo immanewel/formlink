@@ -4,7 +4,7 @@ import { queryOptions, useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { z } from 'zod'
 
-import { DB_ID, ID, SUBMISSIONS_COLLECTION, createAdminClient, getNotionToken } from '#/lib/appwrite'
+import { DB_ID, ID, SUBMISSIONS_COLLECTION, createAdminClient } from '#/lib/appwrite'
 import { callClaude } from '#/lib/anthropic'
 import { getFormBySlug, isFormActive } from '#/lib/forms'
 import ChatWindow from '#/components/ChatWindow'
@@ -38,15 +38,11 @@ const submitTurnFn = createServerFn({ method: 'POST' })
     const form = await getFormBySlug(data.slug)
     if (!isFormActive(form)) throw new Error('FORM_EXPIRED')
 
-    // Get the creator's Notion token — needed so MCP server can write to their workspace
-    const notionToken = await getNotionToken(form.user_id)
-    if (!notionToken) throw new Error('NOTION_TOKEN_MISSING')
-
     let reply
     try {
       reply = await callClaude(form, data.history, data.message, {
         mcpServerUrl: process.env.NOTION_MCP_URL!,
-        notionToken,
+        notionToken: process.env.NOTION_MCP_AUTH_TOKEN!,
       })
     } catch (err) {
       console.error('[submitTurnFn] callClaude failed:', err)
