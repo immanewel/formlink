@@ -39,7 +39,7 @@ export default function Header() {
       className="sticky top-0 z-50"
       style={{ borderBottom: '1px solid var(--line)', background: 'var(--header-bg)', backdropFilter: 'blur(16px)' }}
     >
-      <nav className="page-wrap flex items-center gap-8 py-4">
+      <nav className="page-wrap flex items-center gap-4 py-4 sm:gap-8">
 
         {/* Logo */}
         <Link to="/" className="flex flex-shrink-0 items-center gap-2.5 no-underline">
@@ -57,7 +57,7 @@ export default function Header() {
         </Link>
 
         {/* Nav */}
-        <div className="ml-auto flex items-center gap-5">
+        <div className="ml-auto flex items-center gap-3 sm:gap-5">
 
           <Link to="/" className="nav-link hidden sm:inline-flex" activeProps={{ className: 'nav-link is-active' }} activeOptions={{ exact: true }}>
             <NavItem icon={<Home size={13} />} label="Home" />
@@ -75,10 +75,16 @@ export default function Header() {
               disabled={notionPending}
               className="nav-link border-none bg-transparent p-0 disabled:opacity-40"
             >
-              <NavItem
-                icon={notionPending ? <SpinnerIcon size={13} /> : <NotionIcon size={13} />}
-                label={notionPending ? 'Redirecting…' : 'Sign in'}
-              />
+              {/* Icon-only on mobile, full label on sm+ */}
+              <span className="sm:hidden">
+                {notionPending ? <SpinnerIcon size={15} /> : <NotionIcon size={15} />}
+              </span>
+              <span className="hidden sm:inline-flex">
+                <NavItem
+                  icon={notionPending ? <SpinnerIcon size={13} /> : <NotionIcon size={13} />}
+                  label={notionPending ? 'Redirecting…' : 'Sign in'}
+                />
+              </span>
             </button>
           )}
 
