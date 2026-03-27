@@ -38,6 +38,10 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
     inputRef.current?.focus()
   }, [])
 
+  useEffect(() => {
+    if (!isLoading && !isComplete) inputRef.current?.focus()
+  }, [isLoading])
+
   // Auto-resize textarea as user types
   useEffect(() => {
     const el = inputRef.current
