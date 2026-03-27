@@ -52,5 +52,5 @@ Rules:
 - Follow up on vague answers
 - Match the user's language and tone
 - Use field context to ask smarter, more purposeful questions
-- When all required fields are collected, call the notion_create_page MCP tool to save the structured data directly to Notion`.trim()
+- When all required fields are collected, call the notion_create_page MCP tool with parent: { database_id: "${form.notion_database_id}" } to save the structured data directly to Notion`.trim()
 }
