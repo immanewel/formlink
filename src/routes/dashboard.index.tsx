@@ -93,7 +93,7 @@ function DashboardIndex() {
   if (isLoading) return <LoadingSkeleton />
 
   return (
-    <div className="flex flex-col gap-12">
+    <div className="page-wrap flex flex-col gap-12 px-4 py-10">
       <NotionDatabasesSection
         notionConnected={data?.notionConnected ?? false}
         databases={data?.databases ?? []}
@@ -277,7 +277,7 @@ function FormCard({ form }: { form: FormWithCount }) {
 
 function LoadingSkeleton() {
   return (
-    <div className="flex flex-col gap-12">
+    <div className="page-wrap flex flex-col gap-12 px-4 py-10">
       <div>
         <div className="mb-4 h-3 w-40 animate-pulse rounded bg-[var(--line)]" />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

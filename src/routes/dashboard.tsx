@@ -21,21 +21,5 @@ export const Route = createFileRoute('/dashboard')({
     if (!user) throw redirect({ to: '/' })
     return { user }
   },
-  component: DashboardLayout,
+  component: () => <Outlet />,
 })
-
-// ─── Layout ───────────────────────────────────────────────────────────────────
-
-function DashboardLayout() {
-  const { user } = Route.useRouteContext()
-
-  return (
-    <div className="page-wrap px-4 py-10">
-      <div className="mb-8">
-        <p className="island-kicker mb-1">Creator dashboard</p>
-      </div>
-
-      <Outlet />
-    </div>
-  )
-}

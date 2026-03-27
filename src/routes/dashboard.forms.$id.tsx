@@ -126,7 +126,7 @@ function FormDetailPage() {
   const isExpired = form.expires_at ? new Date(form.expires_at) < new Date() : false
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+    <div className="page-wrap mx-auto flex max-w-3xl flex-col gap-6 px-4 py-10">
       {/* Back link */}
       <Link
         to="/dashboard"
@@ -340,7 +340,7 @@ function SubmissionRow({ submission }: { submission: Submission }) {
 
 function LoadingSkeleton() {
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+    <div className="page-wrap mx-auto flex max-w-3xl flex-col gap-6 px-4 py-10">
       {[1, 2].map((i) => (
         <div key={i} className="island-shell animate-pulse rounded-2xl p-6">
           <div className="mb-3 h-5 w-1/3 rounded bg-[var(--line)]" />
