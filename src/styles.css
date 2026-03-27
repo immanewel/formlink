@@ -6,7 +6,7 @@
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
 }
 
-/* ─── Dark theme (default): Void Interface ───────────────────────────────── */
+/* ─── Dark theme (default): Void Interface ───────────────────────────────*/
 
 :root {
   --sea-ink: #ddeee6;
@@ -267,8 +267,13 @@ pre code {
 /* ─── Navigation progress bar ───────────────────────────────────────────── */
 
 @keyframes nav-progress {
-  from { width: 0%; }
-  to   { width: 82%; }
+  from {
+    width: 0%;
+  }
+
+  to {
+    width: 82%;
+  }
 }
 
 /* ─── Button lift effects ────────────────────────────────────────────────── */
@@ -276,10 +281,12 @@ pre code {
 .btn-lift-amber {
   transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 260ms ease;
 }
+
 .btn-lift-amber:hover {
   transform: translateY(-3px);
   box-shadow: 0 8px 28px rgba(245, 197, 53, 0.38);
 }
+
 .btn-lift-amber:active {
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(245, 197, 53, 0.25);
@@ -288,11 +295,13 @@ pre code {
 .btn-lift-glass {
   transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 260ms ease, border-color 260ms ease;
 }
+
 .btn-lift-glass:hover {
   transform: translateY(-3px);
   box-shadow: 0 8px 28px rgba(45, 255, 180, 0.12);
   border-color: rgba(45, 255, 180, 0.4) !important;
 }
+
 .btn-lift-glass:active {
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(45, 255, 180, 0.08);
@@ -309,6 +318,7 @@ pre code {
     opacity: 0;
     transform: translateY(14px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -316,15 +326,29 @@ pre code {
 }
 
 @keyframes bounce {
-  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
-  30% { opacity: 1; transform: translateY(-3px); }
+
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
 }
 
 @keyframes pulse-dot {
-  0%, 60%, 100% {
+
+  0%,
+  60%,
+  100% {
     opacity: 0.25;
     transform: scale(0.85);
   }
+
   30% {
     opacity: 1;
     transform: scale(1);
@@ -332,8 +356,15 @@ pre code {
 }
 
 @keyframes glow-pulse {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
+
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+
+  50% {
+    opacity: 1;
+  }
 }
 
 /* ─── Theme transition (View Transitions API) ────────────────────────────── */
@@ -364,6 +395,7 @@ pre code {
   from {
     clip-path: polygon(-30% 0, -30% 0, -15% 100%, -10% 115%);
   }
+
   to {
     clip-path: polygon(-30% 0, 130% 0, 115% 100%, -10% 115%);
   }
@@ -373,6 +405,7 @@ pre code {
   from {
     clip-path: polygon(130% 0, 130% 0, 115% 100%, 110% 115%);
   }
+
   to {
     clip-path: polygon(130% 0, -30% 0, -15% 100%, 110% 115%);
   }
