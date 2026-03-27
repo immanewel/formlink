@@ -1,8 +1,9 @@
-import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import { queryOptions, useMutation, useQuery } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { z } from 'zod'
-import { Copy, ExternalLink, Power, Trash2, Tag, Inbox, Loader2, ArrowLeft } from 'lucide-react'
+import { Copy, ExternalLink, Power, Trash2, Tag, Inbox, Loader2, ArrowLeft, Save } from 'lucide-react'
 import { DB_ID, FORMS_COLLECTION, createAdminClient } from '#/lib/appwrite'
 import { getAuthUser } from '#/lib/auth'
 import { getFormsByUser, getSubmissionsByForm } from '#/lib/forms'
@@ -44,6 +45,23 @@ const deleteFormFn = createServerFn({ method: 'POST' })
     return { success: true as const }
   })
 
+const updateFormFn = createServerFn({ method: 'POST' })
+  .inputValidator(z.object({
+    id: z.string(),
+    slug: z.string().min(1),
+    expires_at: z.string().nullable(),
+  }))
+  .handler(async ({ data }) => {
+    const user = await getAuthUser()
+    if (!user) throw new Error('UNAUTHORIZED')
+    const { databases } = createAdminClient()
+    await databases.updateDocument(DB_ID, FORMS_COLLECTION, data.id, {
+      slug: data.slug,
+      expires_at: data.expires_at ?? null,
+    })
+    return { success: true as const }
+  })
+
 // ─── Query options factory ────────────────────────────────────────────────────
 
 const formDetailQueryOptions = (id: string) =>
@@ -65,23 +83,43 @@ export const Route = createFileRoute('/dashboard/forms/$id')({
 
 function FormDetailPage() {
   const { id } = Route.useParams()
-  const router = useRouter()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { data, isLoading } = useQuery(formDetailQueryOptions(id))
+
+  const [slug, setSlug] = useState('')
+  const [expiresAt, setExpiresAt] = useState('')
+
+  const updateMutation = useMutation({
+    mutationFn: () => updateFormFn({ data: {
+      id,
+      slug: editSlug,
+      expires_at: expiresAt || null,
+    }}),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['form-detail', id] }),
+  })
 
   const toggleMutation = useMutation({
     mutationFn: (active: boolean) => toggleFormActiveFn({ data: { id, active } }),
-    onSuccess: () => router.invalidate(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['form-detail', id] }),
   })
 
   const deleteMutation = useMutation({
     mutationFn: () => deleteFormFn({ data: { id } }),
-    onSuccess: () => router.navigate({ to: '/dashboard' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      navigate({ to: '/dashboard' })
+    },
   })
 
   if (isLoading) return <LoadingSkeleton />
   if (!data) return null
 
   const { form, submissions } = data
+
+  // Initialise edit fields from server data on first render
+  const editSlug = slug || form.slug
+  const editExpiresAt = expiresAt || (form.expires_at ? form.expires_at.slice(0, 16) : '')
   const shareUrl = typeof window !== 'undefined'
     ? `${window.location.origin}/f/${form.slug}`
     : `/f/${form.slug}`
@@ -156,6 +194,55 @@ function FormDetailPage() {
             {deleteMutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
             {deleteMutation.isPending ? 'Deleting…' : 'Delete form'}
           </button>
+        </div>
+      </div>
+
+      {/* Settings */}
+      <div className="island-shell rounded-2xl p-6">
+        <p className="island-kicker mb-4">Settings</p>
+        <div className="flex flex-col gap-4">
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--sea-ink)]">Slug</label>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-[var(--sea-ink-soft)]">/f/</span>
+              <input
+                value={editSlug}
+                onChange={(e) => setSlug(e.target.value)}
+                className="flex-1 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--sea-ink)] outline-none focus:border-[var(--lagoon)]"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--sea-ink)]">
+              Expires at <span className="font-normal text-[var(--sea-ink-soft)]">(leave empty for no expiry)</span>
+            </label>
+            <input
+              type="datetime-local"
+              value={editExpiresAt}
+              onChange={(e) => setExpiresAt(e.target.value)}
+              className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--sea-ink)] outline-none focus:border-[var(--lagoon)]"
+            />
+          </div>
+          <div>
+            <button
+              onClick={() => updateMutation.mutate()}
+              disabled={updateMutation.isPending}
+              className="flex items-center gap-1.5 rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-medium text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)] disabled:opacity-50"
+            >
+              {updateMutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
+              {updateMutation.isPending ? 'Saving…' : 'Save'}
+            </button>
+            {updateMutation.isSuccess && (
+              <span className="ml-3 text-xs text-[#0d7a6b]">Saved</span>
+            )}
+            {updateMutation.isError && (
+              <span className="ml-3 text-xs text-red-500">
+                {(updateMutation.error as Error).message.includes('unique')
+                  ? 'Slug already taken — try another'
+                  : 'Save failed'}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
