@@ -1,7 +1,7 @@
 import { Link, useRouter } from '@tanstack/react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { Home, LayoutDashboard, LogOut } from 'lucide-react'
+import { Home, LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
 import { getSessionFn, logoutFn } from '#/routes/dashboard'
 import { buildNotionOAuthUrlFn } from '#/routes/notion.callback'
 import ThemeToggle from './ThemeToggle'
@@ -19,6 +19,7 @@ export default function Header() {
   const router = useRouter()
   const queryClient = useQueryClient()
   const [notionPending, setNotionPending] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
 
   async function handleNotionSignIn() {
     setNotionPending(true)
@@ -34,15 +35,20 @@ export default function Header() {
     },
   })
 
+  // Close mobile menu on route change
+  useEffect(() => {
+    setMobileOpen(false)
+  }, [router])
+
   return (
     <header
       className="sticky top-0 z-50"
       style={{ borderBottom: '1px solid var(--line)', background: 'var(--header-bg)', backdropFilter: 'blur(16px)' }}
     >
-      <nav className="page-wrap flex items-center gap-4 py-4 sm:gap-8">
+      <nav className="page-wrap flex items-center py-4">
 
         {/* Logo */}
-        <Link to="/" className="flex flex-shrink-0 items-center gap-2.5 no-underline">
+        <Link to="/" className="flex flex-shrink-0 items-center gap-2.5 no-underline" onClick={() => setMobileOpen(false)}>
           <span
             className="flex h-7 w-7 items-center justify-center rounded-md"
             style={{ border: '1px solid var(--chip-line)', background: 'var(--chip-bg)' }}
@@ -56,15 +62,14 @@ export default function Header() {
           </span>
         </Link>
 
-        {/* Nav */}
-        <div className="ml-auto flex items-center gap-3 sm:gap-5">
-
-          <Link to="/" className="nav-link hidden sm:inline-flex" activeProps={{ className: 'nav-link is-active' }} activeOptions={{ exact: true }}>
+        {/* Desktop nav */}
+        <div className="ml-auto hidden items-center gap-5 sm:flex">
+          <Link to="/" className="nav-link" activeProps={{ className: 'nav-link is-active' }} activeOptions={{ exact: true }}>
             <NavItem icon={<Home size={13} />} label="Home" />
           </Link>
 
           {user && (
-            <Link to="/dashboard" className="nav-link hidden sm:inline-flex" activeProps={{ className: 'nav-link is-active' }}>
+            <Link to="/dashboard" className="nav-link" activeProps={{ className: 'nav-link is-active' }}>
               <NavItem icon={<LayoutDashboard size={13} />} label="Dashboard" />
             </Link>
           )}
@@ -75,16 +80,10 @@ export default function Header() {
               disabled={notionPending}
               className="nav-link border-none bg-transparent p-0 disabled:opacity-40"
             >
-              {/* Icon-only on mobile, full label on sm+ */}
-              <span className="sm:hidden">
-                {notionPending ? <SpinnerIcon size={15} /> : <NotionIcon size={15} />}
-              </span>
-              <span className="hidden sm:inline-flex">
-                <NavItem
-                  icon={notionPending ? <SpinnerIcon size={13} /> : <NotionIcon size={13} />}
-                  label={notionPending ? 'Redirecting…' : 'Sign in'}
-                />
-              </span>
+              <NavItem
+                icon={notionPending ? <SpinnerIcon size={13} /> : <NotionIcon size={13} />}
+                label={notionPending ? 'Redirecting…' : 'Sign in'}
+              />
             </button>
           )}
 
@@ -99,8 +98,89 @@ export default function Header() {
           )}
         </div>
 
+        {/* Mobile right: theme + burger (or avatar) */}
+        <div className="ml-auto flex items-center gap-3 sm:hidden">
+          <ThemeToggle />
+          {user && (
+            <UserMenu
+              user={user}
+              onLogout={() => logoutMutation.mutate()}
+              isLoggingOut={logoutMutation.isPending}
+            />
+          )}
+          <button
+            onClick={() => setMobileOpen((v) => !v)}
+            aria-label="Toggle menu"
+            aria-expanded={mobileOpen}
+            className="flex h-8 w-8 items-center justify-center rounded-lg transition hover:bg-[var(--link-bg-hover)]"
+            style={{ color: 'var(--sea-ink-soft)' }}
+          >
+            {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
+
       </nav>
+
+      {/* Mobile drawer */}
+      {mobileOpen && (
+        <div
+          className="sm:hidden"
+          style={{ borderTop: '1px solid var(--line)', background: 'var(--header-bg)', backdropFilter: 'blur(16px)' }}
+        >
+          <div className="page-wrap flex flex-col py-3">
+            <MobileLink to="/" icon={<Home size={15} />} label="Home" onClick={() => setMobileOpen(false)} />
+
+            {user && (
+              <MobileLink to="/dashboard" icon={<LayoutDashboard size={15} />} label="Dashboard" onClick={() => setMobileOpen(false)} />
+            )}
+
+            {!user && (
+              <button
+                onClick={() => { setMobileOpen(false); handleNotionSignIn() }}
+                disabled={notionPending}
+                className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition hover:bg-[var(--link-bg-hover)] disabled:opacity-40"
+                style={{ color: 'var(--sea-ink-soft)' }}
+              >
+                {notionPending ? <SpinnerIcon size={15} /> : <NotionIcon size={15} />}
+                {notionPending ? 'Redirecting…' : 'Sign in with Notion'}
+              </button>
+            )}
+
+            {user && (
+              <>
+                <div className="my-2" style={{ height: '1px', background: 'var(--line)' }} />
+                <button
+                  onClick={() => { setMobileOpen(false); logoutMutation.mutate() }}
+                  disabled={logoutMutation.isPending}
+                  className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition hover:bg-[var(--link-bg-hover)] disabled:opacity-40"
+                  style={{ color: 'var(--sea-ink-soft)' }}
+                >
+                  <LogOut size={15} />
+                  {logoutMutation.isPending ? 'Signing out…' : 'Sign out'}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </header>
+  )
+}
+
+// ─── MobileLink ───────────────────────────────────────────────────────────────
+
+function MobileLink({ to, icon, label, onClick }: { to: string; icon: React.ReactNode; label: string; onClick: () => void }) {
+  return (
+    <Link
+      to={to}
+      onClick={onClick}
+      className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm no-underline transition hover:bg-[var(--link-bg-hover)]"
+      style={{ color: 'var(--sea-ink-soft)' }}
+      activeProps={{ style: { color: 'var(--sea-ink)' } }}
+    >
+      {icon}
+      {label}
+    </Link>
   )
 }
 
@@ -118,7 +198,6 @@ function UserMenu({
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
-  // Close on outside click
   useEffect(() => {
     function handler(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
@@ -127,7 +206,6 @@ function UserMenu({
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  // Close on Escape
   useEffect(() => {
     function handler(e: KeyboardEvent) {
       if (e.key === 'Escape') setOpen(false)
@@ -141,7 +219,6 @@ function UserMenu({
 
   return (
     <div ref={ref} className="relative">
-      {/* Avatar button */}
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label="Account menu"
@@ -152,13 +229,11 @@ function UserMenu({
           color: 'var(--palm-text)',
           fontFamily: 'Syne, sans-serif',
           letterSpacing: '0.04em',
-          ringOffsetColor: 'var(--bg-base)',
         } as React.CSSProperties}
       >
         {initial}
       </button>
 
-      {/* Dropdown */}
       {open && (
         <div
           className="absolute right-0 top-10 z-50 w-56 overflow-hidden rounded-xl"
@@ -172,7 +247,7 @@ function UserMenu({
         >
           {/* User info */}
           <div className="px-4 py-3.5" style={{ borderBottom: '1px solid var(--line)' }}>
-            <div className="mb-0.5 flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5">
               <div
                 className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-sm font-bold"
                 style={{ background: 'var(--lagoon)', color: 'var(--palm-text)', fontFamily: 'Syne, sans-serif' }}
@@ -188,7 +263,7 @@ function UserMenu({
             </div>
           </div>
 
-          {/* Notion connected status */}
+          {/* Notion connected */}
           <div className="px-4 py-2.5" style={{ borderBottom: '1px solid var(--line)' }}>
             <div className="flex items-center gap-2">
               <NotionIcon size={12} />
@@ -234,7 +309,7 @@ function DropdownLink({ to, icon, label, onClick }: { to: string; icon: React.Re
   )
 }
 
-// ─── Shared sub-components ────────────────────────────────────────────────────
+// ─── Shared ───────────────────────────────────────────────────────────────────
 
 function NavItem({ icon, label }: { icon: React.ReactNode; label: string }) {
   return (
