@@ -1,7 +1,7 @@
 import { Link, useRouter } from '@tanstack/react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { Home, LayoutDashboard, LogOut, NotebookText } from 'lucide-react'
+import { Home, LayoutDashboard, LogOut } from 'lucide-react'
 import { getSessionFn, logoutFn } from '#/routes/dashboard'
 import { buildNotionOAuthUrlFn } from '#/routes/notion.callback'
 import ThemeToggle from './ThemeToggle'
@@ -194,7 +194,6 @@ function UserMenu({
           {/* Actions */}
           <div className="py-1.5">
             <DropdownLink to="/dashboard" icon={<LayoutDashboard size={13} />} label="Dashboard" onClick={() => setOpen(false)} />
-            <DropdownLink to="/" icon={<NotebookText size={13} />} label="Forms" onClick={() => setOpen(false)} />
           </div>
 
           {/* Sign out */}
