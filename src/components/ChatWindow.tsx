@@ -73,7 +73,7 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
 
       {/* ── Welcome ─────────────────────────────────────────────────────────── */}
       {isWelcome && (
-        <div className="relative flex flex-1 flex-col overflow-hidden">
+        <div className="relative flex flex-1 flex-col justify-between overflow-hidden">
 
           {/* Ambient orbs */}
           <div
@@ -98,7 +98,7 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
           />
 
           {/* ── TOP — identity + greeting ───────────────────────────────────── */}
-          <div className={`relative z-10 px-6 ${compact ? 'pt-8' : 'pt-10 sm:pt-14'}`}>
+          <div className={`relative z-10 px-6 ${compact ? 'pt-8' : 'pt-10 sm:pt-12'}`}>
             <div className="mx-auto max-w-lg">
 
               {!compact && (
@@ -110,13 +110,14 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
 
               {!compact && (
                 <h1
-                  className="rise-in whitespace-nowrap leading-tight tracking-tight"
+                  className="rise-in leading-tight tracking-tight"
                   style={{
                     fontFamily: 'Syne, sans-serif',
                     fontWeight: 800,
-                    fontSize: 'clamp(1.8rem, 5vw, 2.6rem)',
+                    fontSize: 'clamp(1.5rem, 4vw, 2.2rem)',
                     color: 'var(--sea-ink)',
                     animationDelay: '70ms',
+                    wordBreak: 'break-word',
                   }}
                 >
                   {form.name}
@@ -167,9 +168,6 @@ export default function ChatWindow({ form, history, isLoading, isComplete, onSen
 
             </div>
           </div>
-
-          {/* ── SPACER ──────────────────────────────────────────────────────── */}
-          <div className="flex-1" />
 
           {/* ── BOTTOM — input only ─────────────────────────────────────────── */}
           <div className="relative z-10 px-6 pb-6 sm:pb-8">
