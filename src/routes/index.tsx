@@ -73,7 +73,7 @@ function Landing() {
 
         <div className="relative z-10 flex flex-wrap gap-3">
           <a
-            href="/f/consulting-intake"
+            href="/f/enterprise-software-dev-intake"
             className="btn-lift-amber inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold no-underline"
             style={{ background: 'var(--palm)', color: 'var(--palm-text)' }}
           >
