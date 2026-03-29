@@ -1,193 +1,92 @@
-Welcome to your new TanStack Start app! 
+# Formlink
 
-# Getting Started
+AI-powered conversational intake forms that write directly to Notion.
 
-To run this application:
+No static fields. Respondents chat with Claude. When enough info is collected, Claude calls Notion MCP and creates a structured row — no manual API wrapper, no field mapping.
+
+**Live:** https://formlink.appwrite.network
+
+---
+
+## How it works
+
+**Creator flow:** Connect Notion → pick a database → chat with Claude to configure the form (field contexts, slug) → publish → share link.
+
+**Respondent flow:** Visit `/f/slug` → have a conversation → data lands in Notion.
+
+---
+
+## Stack
+
+- [TanStack Start](https://tanstack.com/start) — SSR, file-based routing, server functions
+- [Anthropic Claude](https://anthropic.com) (`claude-sonnet-4-20250514`) — drives both setup and intake conversations
+- [Notion MCP](https://github.com/notionhq/notion-mcp-server) — self-hosted on Railway, called at runtime via Anthropic's MCP connector
+- [Appwrite](https://appwrite.io) — Notion OAuth session + submissions storage
+
+All API keys server-side only. No credentials in the browser.
+
+---
+
+## Setup
 
 ```bash
+cd formlink
 npm install
+cp .env.example .env   # fill in your keys
 npm run dev
 ```
 
-# Building For Production
+### Required env vars
 
-To build this application for production:
-
-```bash
-npm run build
+```
+ANTHROPIC_API_KEY
+NOTION_MCP_URL           # deployed HTTP Notion MCP server
+NOTION_MCP_AUTH_TOKEN    # auth token for your MCP server
+NOTION_CLIENT_ID         # Notion OAuth app
+NOTION_CLIENT_SECRET
+NOTION_REDIRECT_URI      # e.g. http://localhost:3000/notion/callback
+APPWRITE_ENDPOINT
+APPWRITE_PROJECT_ID
+APPWRITE_DATABASE_ID
+APPWRITE_API_KEY
+APP_URL
 ```
 
-## Testing
+### Deploy Notion MCP server
 
-This project uses [Vitest](https://vitest.dev/) for testing. You can run the tests with:
-
-```bash
-npm run test
+```dockerfile
+FROM node:22-alpine
+RUN npm install -g @notionhq/notion-mcp-server
+EXPOSE 3000
+CMD ["sh", "-c", "notion-mcp-server --transport http --port 3000 --auth-token ${NOTION_MCP_AUTH_TOKEN}"]
 ```
 
-## Styling
+Deploy to Railway, Fly, or any Docker host. Set `NOTION_MCP_URL` to the public URL.
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+---
 
-### Removing Tailwind CSS
+## Project structure
 
-If you prefer not to use Tailwind CSS:
-
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Uninstall the packages: `npm install @tailwindcss/vite tailwindcss -D`
-
-
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
+```
+src/
+├── lib/
+│   ├── anthropic.ts   # callClaude() with MCP connector
+│   ├── prompts.ts     # buildSystemPrompt(), buildCreatorPrompt()
+│   ├── appwrite.ts    # client factories
+│   ├── forms.ts       # form CRUD
+│   ├── notion.ts      # schema + database helpers
+│   └── auth.ts        # session management
+├── components/
+│   └── ChatWindow.tsx # main chat UI (creator + respondent)
+├── routes/
+│   ├── f.$slug.tsx              # public intake
+│   ├── dashboard.*.tsx          # creator dashboard
+│   └── notion.callback.tsx      # OAuth handler
+└── types/index.ts               # all shared types
 ```
 
-Then anywhere in your JSX you can use it like so:
+---
 
-```tsx
-<Link to="/about">About</Link>
-```
+## Built for
 
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
-```
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-  
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-  
-  return <div>Server time: {time}</div>
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-# Demo files
-
-Files prefixed with `demo` can be safely deleted. They are there to provide a starting point for you to play around with the features you've installed.
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+[Notion MCP Challenge](https://dev.to/challenges/notion-2026-03-04) on DEV.to
