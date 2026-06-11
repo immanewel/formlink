@@ -80,7 +80,7 @@ export async function callClaude(
           authorization_token: mcpConfig.notionToken,
         },
       ],
-      tools: [{ type: 'mcp_toolset', mcp_server_name: 'notion' }],
+      tools: [{ type: 'mcp_toolset', mcp_server_name: 'notion', allowed_tools: ['notion_create_page'] }],
     },
     {
       headers: { 'anthropic-beta': 'mcp-client-2025-11-20' },
